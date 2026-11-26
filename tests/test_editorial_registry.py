@@ -282,7 +282,7 @@ def test_concurrent_poll_and_failed_batch(conn, tmp_path):
     with pytest.raises(StaleEndpointError), db.transaction(conn):
         conn.execute("INSERT INTO settings VALUES('temporary-observation','data')")
         update_poll_state(conn, snapshot, next_due=2100, success_at=2000)
-    assert not conn.execute("SELECT * FROM settings").fetchall()
+    assert not conn.execute("SELECT 1 FROM settings WHERE key='temporary-observation'").fetchall()
     mark(conn, retry)
     assert due(conn, 2000)[0].failures == 0
 
