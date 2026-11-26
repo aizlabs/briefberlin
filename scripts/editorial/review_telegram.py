@@ -9,6 +9,7 @@ import time
 import uuid
 from contextlib import closing
 from datetime import datetime, timezone
+from urllib.parse import unquote
 
 import requests
 
@@ -74,8 +75,20 @@ def keyboard(conn, card_id):
     return {"inline_keyboard": rows}
 
 
+def bot_token():
+    """Use BB_TELEGRAM_BOT_TOKEN, else the botToken of the OpenClaw config named by BB_OPENCLAW_CONFIG."""
+    token = os.environ.get("BB_TELEGRAM_BOT_TOKEN")
+    config = os.environ.get("BB_OPENCLAW_CONFIG")
+    if not token and config:
+        with open(config, encoding="utf-8") as handle:
+            token = json.load(handle).get("channels", {}).get("telegram", {}).get("botToken")
+    if not isinstance(token, str) or not token.strip():
+        raise ValueError("configure BB_TELEGRAM_BOT_TOKEN or BB_OPENCLAW_CONFIG")
+    return token
+
+
 def send_message(body):
-    token = os.environ["BB_TELEGRAM_BOT_TOKEN"]
+    token = bot_token()
     try:
         response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage",
                                  json=body, timeout=(4, 20), allow_redirects=False)
@@ -187,19 +200,61 @@ def ingress():
         except (ValueError, TypeError, AttributeError):
             print("This control is unavailable for this message or editor.")
             return
-        state = result["state"]
-        if state == "approved":
-            from .discovery_host import wake
-            wake(conn)
-        if state == "pending":
-            message = f'Score {result["rating"]} recorded. Approval is still required.'
-        elif state == "stale":
-            message = f'Card is {result["request_state"]}. Request a new manual preview if needed.'
-        elif state == "retry":
-            message = "The dispatcher is busy. Tap again after reconciliation."
-        else:
-            message = f'{result["mode"].capitalize()} decision recorded: {state}.'
-        print(message)
+        print(answer(conn, result))
+
+
+def answer(conn, result):
+    state = result["state"]
+    if state == "approved":
+        from .discovery_host import wake
+        wake(conn)
+    if state == "pending":
+        return f'Score {result["rating"]} recorded. Approval is still required.'
+    if state == "stale":
+        return f'Card is {result["request_state"]}. Request a new manual preview if needed.'
+    if state == "retry":
+        return "The dispatcher is busy. Tap again after reconciliation."
+    return f'{result["mode"].capitalize()} decision recorded: {state}.'
+
+
+def relay(conn, code, account, *, policy=None, now=None):
+    """Relay one pressed button code that the OpenClaw bot received in the editor's private chat.
+
+    For hosts where the OpenClaw gateway is the bot's only update consumer. The code must belong to a
+    card this host delivered; the sender is the single allowlisted editor of that card's chat. A
+    repeated code replays its recorded outcome.
+    """
+    if not isinstance(code, str) or not re.fullmatch(r"[0-9a-f]{32}", code):
+        raise ValueError("invalid review button code")
+    policy = policy or Policy.load()
+    row = conn.execute("""SELECT t.chat,t.message_id FROM telegram_controls c JOIN telegram_cards t
+        ON t.id=c.card_id WHERE c.token=? AND t.account=? AND t.message_id IS NOT NULL""",
+                       (code, account)).fetchone()
+    if not row:
+        raise ValueError("unknown delivered review control")
+    chat, message = row
+    prefix = review.identity(dict(transport="telegram", account=account, conversation=chat, sender="x"))[:-1]
+    senders = [unquote(actor[len(prefix):]) for actor in policy.editor_allowlist if actor.startswith(prefix)]
+    if len(senders) != 1 or not re.fullmatch(r"[1-9][0-9]{0,18}", senders[0]):
+        raise ValueError("relay needs exactly one numeric editor for this chat")
+    update = {"update_id": 0, "callback_query": {
+        "id": "relay-" + code, "from": {"id": int(senders[0]), "is_bot": False}, "data": PREFIX + code,
+        "message": {"message_id": int(message), "chat": {"id": int(chat)}}}}
+    return receive(conn, update, account, policy=policy, now=now)
+
+
+def button():
+    """briefberlin-review-button CODE: relay a pressed review button from the OpenClaw bot."""
+    parser = argparse.ArgumentParser(description=button.__doc__)
+    parser.add_argument("code")
+    args = parser.parse_args()
+    with closing(connect()) as conn:
+        try:
+            result = relay(conn, args.code.removeprefix(PREFIX), os.environ["BB_TELEGRAM_ACCOUNT"])
+        except (ValueError, TypeError):
+            print("This control is unavailable for this message or editor.")
+            return
+        print(answer(conn, result))
 
 
 def main():

@@ -1,5 +1,6 @@
 """Stage 6 host acceptance. Network and service activation require separate operator opt-in."""
 
+import dataclasses
 import json
 import os
 import pwd
@@ -187,6 +188,48 @@ def test_outbox_delivery_ambiguity_signed_callback_scope_and_replay(host_db):
     assert review_telegram.receive(db, approval, "desk")["state"] == "approved"
     assert db.execute("SELECT count(*) FROM review_receipts").fetchone()[0] == 2
 
+
+def test_relayed_button_codes_bind_to_delivered_card_and_replay(host_db, tmp_path, monkeypatch):
+    db = host_db
+    dispatch.configure(db, mode="live")
+    archive(db, NOW)
+    story(db, "review-item", 5)
+    dispatch.tick(db)
+    sent = []
+    def success(body):
+        sent.append(body)
+        return "37"
+    review_telegram.send_pending(db, send=success)
+    buttons = {b["text"]: b["callback_data"] for row in sent[-1]["reply_markup"]["inline_keyboard"] for b in row}
+    code = buttons["Rate 9"].removeprefix(review_telegram.PREFIX)
+    for bad in ("0" * 32, code.upper(), code[:-1], "../" + code[3:]):
+        with pytest.raises(ValueError):
+            review_telegram.relay(db, bad, "desk")
+    with pytest.raises(ValueError):
+        review_telegram.relay(db, code, "other-bot")
+    two = dataclasses.replace(P, editor_allowlist=(*P.editor_allowlist, "telegram/desk/-123/789"))
+    with pytest.raises(ValueError, match="exactly one"):
+        review_telegram.relay(db, code, "desk", policy=two)
+    rating = review_telegram.relay(db, code, "desk")
+    assert rating["state"] == "pending" and review_telegram.relay(db, code, "desk") == rating
+    approve = buttons["Approve"].removeprefix(review_telegram.PREFIX)
+    assert review_telegram.relay(db, approve, "desk")["state"] == "approved"
+    assert review_telegram.relay(db, approve, "desk")["state"] == "approved"
+    assert db.execute("SELECT count(*) FROM review_receipts").fetchone()[0] == 2
+
+
+def test_bot_token_from_openclaw_config(tmp_path, monkeypatch):
+    config = tmp_path / "openclaw.json"
+    config.write_text(json.dumps({"channels": {"telegram": {"botToken": "1:abc"}}}))
+    monkeypatch.delenv("BB_TELEGRAM_BOT_TOKEN", raising=False)
+    monkeypatch.setenv("BB_OPENCLAW_CONFIG", str(config))
+    assert review_telegram.bot_token() == "1:abc"
+    monkeypatch.setenv("BB_TELEGRAM_BOT_TOKEN", "2:def")
+    assert review_telegram.bot_token() == "2:def"
+    monkeypatch.delenv("BB_TELEGRAM_BOT_TOKEN")
+    config.write_text("{}")
+    with pytest.raises(ValueError):
+        review_telegram.bot_token()
 
 def test_explicit_observation_delivery_and_mode_change(host_db):
     db = host_db
