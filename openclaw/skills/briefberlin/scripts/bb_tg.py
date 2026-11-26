@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import re
 import sys
 import time
@@ -23,7 +24,7 @@ import urllib.request
 import uuid
 
 CONFIG = "/opt/openclaw/.openclaw/openclaw.json"
-TARGET = "/opt/openclaw/work/.bb-telegram-target"
+TARGET = os.environ.get("BB_TELEGRAM_TARGET", "/opt/openclaw/work/.bb-telegram-target")
 ATTEMPTS = 5
 
 
