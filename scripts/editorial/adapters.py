@@ -2,9 +2,11 @@
 
 import re
 import subprocess
+import sys
 from dataclasses import dataclass
 from datetime import datetime
 from email.utils import parsedate_to_datetime
+from pathlib import Path
 from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
@@ -186,11 +188,9 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
             raise CollectionGapError("unexpected PDF")
         try:
             result = subprocess.run(
-                ["pdftotext", "-f", "1", "-l", "5", "-enc", "UTF-8", "-", "-"],
-                input=response.body, capture_output=True, timeout=8, check=True,
+                [sys.executable, "-I", str(Path(__file__).with_name("pdf_text.py"))],
+                input=response.body, capture_output=True, timeout=20, check=True,
             )
-        except FileNotFoundError:
-            raise CollectionGapError("PDF extraction requires pdftotext") from None
         except (subprocess.SubprocessError, OSError):
             raise CollectionGapError("unreadable PDF") from None
         evidence = clean(result.stdout.decode("utf8", "replace"))

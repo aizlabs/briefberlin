@@ -1,5 +1,6 @@
 """Offline cases for execution on the installed host."""
 
+import io
 import json
 from contextlib import closing
 from email.utils import formatdate
@@ -174,17 +175,44 @@ def test_notice_normalization_and_pause_race(conn, tmp_path):
     assert collect(conn, now=NOW+244, fetch=interrupted) == {"paused": True, "endpoints": []}
 
 
-def test_pdf_index_missing_converter_is_actionable(conn, tmp_path, monkeypatch):
+def pdf(text):
+    from pypdf import PdfWriter
+    from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+    writer = PdfWriter()
+    page = writer.add_blank_page(width=300, height=300)
+    font = DictionaryObject({NameObject("/Type"): NameObject("/Font"), NameObject("/Subtype"): NameObject("/Type1"),
+                             NameObject("/BaseFont"): NameObject("/Helvetica")})
+    page[NameObject("/Resources")] = DictionaryObject({NameObject("/Font"): DictionaryObject(
+        {NameObject("/F1"): writer._add_object(font)})})
+    stream = DecodedStreamObject()
+    stream.set_data(f"BT /F1 12 Tf 20 200 Td ({text}) Tj ET".encode())
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    out = io.BytesIO()
+    writer.write(out)
+    return out.getvalue()
+
+
+def test_pdf_text_comes_from_the_bundled_extractor(conn, tmp_path):
+    sync_registry(conn, registry(tmp_path / "r", ("a", "documents", "/docs", "a")))
+    body = pdf("The submitted public document describes the housing programme.")
+    def fetch(url, headers):
+        if url.endswith("/docs"):
+            return response(url, '<main><a href="/report.pdf">Report A</a></main>')
+        return Response(url, body, media="application/pdf")
+    one, = collect(conn, now=NOW, fetch=fetch)["endpoints"]
+    assert one["sightings"] == 1 and not one["errors"]
+    assert conn.execute("SELECT evidence FROM editorial_inputs").fetchone()[0] == (
+        "The submitted public document describes the housing programme.")
+
+
+def test_unreadable_pdf_is_retried(conn, tmp_path, monkeypatch):
     sync_registry(conn, registry(tmp_path / "r", ("a", "documents", "/docs", "a")))
     def fetch(url, headers):
         if url.endswith("/docs"):
             return response(url, '<main><a href="/report.pdf">Report A</a><a href="/contact">Office</a></main>')
         return response(url, "%PDF-fixture", media="application/pdf")
-    def missing(*args, **kwargs):
-        raise FileNotFoundError()
-    monkeypatch.setattr(adapters.subprocess, "run", missing)
     one, = collect(conn, now=NOW, fetch=fetch)["endpoints"]
-    assert one["errors"] == ["PDF extraction requires pdftotext"] and one["pending"] == 1
+    assert one["errors"] == ["unreadable PDF"] and one["pending"] == 1
     class Extracted:
         stdout = b"The submitted public document describes the housing programme."
     monkeypatch.setattr(adapters.subprocess, "run", lambda *a, **kw: Extracted())
