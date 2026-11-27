@@ -10,6 +10,7 @@ period is reported as missing, and stays reported until it is collected.
 import json
 import sqlite3
 import time
+from urllib.parse import urlsplit
 
 from . import adapters
 from .collection import Fetcher, host_fetcher
@@ -46,7 +47,18 @@ def shown(source: dict, url: str, response: Response) -> set[str]:
 
 
 def collected(conn: sqlite3.Connection, url: str) -> bool:
-    return bool(conn.execute("SELECT 1 FROM report_urls WHERE url=?", (url,)).fetchone())
+    """A feed may name the same publication by http, or by a shorter path, than its page."""
+    parts = urlsplit(url)
+    name = parts.path.rstrip("/").rsplit("/", 1)[-1]
+    if len(name) < 12:  # Too short to identify one publication: require the whole address.
+        name = parts.path + ("?" + parts.query if parts.query else "")
+    stem = parts.netloc.removeprefix("www.")
+    return any(
+        urlsplit(row[0]).netloc.removeprefix("www.") == stem
+        for row in conn.execute(
+            "SELECT url FROM report_urls WHERE url=? OR url LIKE ? ESCAPE '!'",
+            (url, "%" + name.replace("!", "!!").replace("%", "!%").replace("_", "!_")))
+    )
 
 
 def check(conn: sqlite3.Connection, *, now: int | None = None, limit: int = 5,

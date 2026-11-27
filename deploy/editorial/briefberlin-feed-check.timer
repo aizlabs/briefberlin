@@ -1,0 +1,12 @@
+[Unit]
+Description=Schedule BriefBerlin editorial feed coverage check
+
+[Timer]
+OnBootSec=10min
+OnCalendar=*:17
+AccuracySec=1min
+Persistent=true
+Unit=briefberlin-feed-check.service
+
+[Install]
+WantedBy=timers.target

@@ -213,6 +213,20 @@ def test_client_paces_each_host_and_reads_freshness(tmp_path):
     assert max_age("no-cache, max-age=600") == 0 and max_age("s-maxage=5") == 0
 
 
+def test_feed_check_accepts_the_feeds_own_form_of_an_address(conn):
+    with transaction(conn):
+        for n, url in enumerate(("http://www.example.org/de/pressemitteilungen_30365.php",
+                                 "https://example.org/kundennaehe-mit-sprechzeiten.html",
+                                 "https://example.org/news/7"), 1):
+            conn.execute("INSERT INTO reports(id,url,first_seen,last_seen) VALUES(?,?,0,0)", (n, url))
+            conn.execute("INSERT INTO report_urls VALUES(?,?)", (url, n))
+    assert feed_check.collected(conn, "https://www.example.org/de/pressemitteilungen_30365.php")
+    assert feed_check.collected(conn, "https://example.org/presse/detail/kundennaehe-mit-sprechzeiten.html")
+    assert not feed_check.collected(conn, "https://example.net/presse/detail/kundennaehe-mit-sprechzeiten.html")
+    assert not feed_check.collected(conn, "https://example.org/presse/7")  # Short names need the full path.
+    assert not feed_check.collected(conn, "https://example.org/de/pressemitteilungen%30365.php")
+
+
 def test_feed_check_reports_what_the_feed_never_delivered(conn, tmp_path):
     own = ORIGIN + "/own-feed"
     sync_registry(conn, registry(tmp_path / "r", ("mitte", own, {}, {"poll_url": FEED})))

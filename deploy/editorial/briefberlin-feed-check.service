@@ -1,0 +1,15 @@
+[Unit]
+Description=BriefBerlin editorial feed coverage check
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=briefberlin
+Group=briefberlin
+UMask=0077
+EnvironmentFile=/etc/briefberlin/publisher.env
+WorkingDirectory=/srv/briefberlin/repo
+ExecStart=/srv/briefberlin/repo/.venv/bin/briefberlin-editorial feed-check --limit 4
+TimeoutStartSec=15min
+NoNewPrivileges=yes
+PrivateTmp=yes
