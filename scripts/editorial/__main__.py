@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from . import dispatch_cli, triage_cli
+from . import dispatch_cli, feed_check, triage_cli
 from .collection import collect, paused, set_paused
 from .db import connect
 from .inventory import DEFAULT_REGISTRY
@@ -56,6 +56,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--limit", type=int, default=20)
     run.add_argument("--lookback-hours", type=int, default=0)
     run.add_argument("--children", type=int, default=4)
+    checks = commands.add_parser("feed-check", help="compare feeds with their issuers' other channels")
+    checks.add_argument("--limit", type=int, default=5)
+    checks.add_argument("--summary", action="store_true", help="show stored findings without reading")
     commands.add_parser("collection-pause", help="pause collection and discard in-flight batches")
     commands.add_parser("collection-resume", help="resume collection on the regular due schedule")
     args = parser.parse_args(argv)
@@ -68,6 +71,9 @@ def main(argv: list[str] | None = None) -> int:
             if args.command == "collect":
                 print(json.dumps(collect(conn, limit=args.limit, children=args.children,
                                          lookback_hours=args.lookback_hours)))
+            elif args.command == "feed-check":
+                print(json.dumps(feed_check.summary(conn) if args.summary
+                                 else feed_check.check(conn, limit=args.limit), ensure_ascii=False))
             elif args.command in {"collection-pause", "collection-resume"}:
                 set_paused(conn, args.command == "collection-pause")
                 print(json.dumps({"collection_paused": paused(conn)}))

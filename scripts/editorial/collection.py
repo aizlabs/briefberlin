@@ -1,10 +1,15 @@
 """Collect due public material and atomically acknowledge each endpoint snapshot."""
 
 import hashlib
+import json
 import sqlite3
 import time
-from collections.abc import Callable, Iterable
+import zlib
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from . import adapters
 from .adapters import Item, Link
@@ -14,6 +19,14 @@ from .registry import Endpoint, StaleEndpointError, due_endpoints, update_poll_s
 
 Fetcher = Callable[[str, dict[str, str]], Response]
 DAY = 86400
+WEEK = 7 * DAY
+# Older pages read in one poll when the newest page shows nothing we already know.
+MAX_PAGES = 10
+# Item identities remembered per endpoint for the overlap check.
+RECENT = 400
+# A quiet source is polled at most this many times slower than its configured interval.
+MAX_SLOWDOWN = 4
+CONTINUITY_GAP = "continuity lost: no known item on the newest page, so items may have been missed"
 
 
 def paused(conn: sqlite3.Connection) -> bool:
@@ -38,6 +51,53 @@ class Batch:
     retry_at: int = 0
     unchanged: bool = False
     parent_failure: str | None = None
+    throttled: bool = False
+
+
+def page_url(url: str, parameter: str, number: int) -> str:
+    parts = urlsplit(url)
+    query = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != parameter]
+    return urlunsplit(parts._replace(query=urlencode([*query, (parameter, str(number))])))
+
+
+def key(entry: Item | Link) -> str:
+    return entry.guid or entry.url
+
+
+def follow(ep: Endpoint, fetch: Fetcher, now: int, cursor: dict, items: list[Item],
+           links: list[Link], gaps: set[str]) -> int:
+    """Prove that this poll joins the previous one, reading older pages if it must.
+
+    A poll is continuous when its newest page holds an item the previous polls saw.
+    If it does not, items may have scrolled past unseen: read older pages until a
+    known item appears. When that is impossible the gap is recorded, never hidden.
+    """
+    known = set(cursor.get("recent") or ())
+    keys = [key(item) for item in items] + [key(link) for link in links]
+    if ep.baseline_complete and known and keys and not known.intersection(keys):
+        joined = False
+        parameter = ep.paginate or ""
+        for number in range(2, MAX_PAGES + 1) if parameter else ():
+            try:
+                more, more_links, more_gaps = adapters.feed(fetch(page_url(ep.url, parameter, number), {}))
+            except CollectionGapError as exc:
+                # Keep the old memory, so the next poll resumes this walk.
+                gaps.add(f"older feed page unavailable: {exc}")
+                return exc.retry_at
+            older = [key(item) for item in more] + [key(link) for link in more_links]
+            fresh = set(older).difference(keys)
+            items.extend(item for item in more if key(item) in fresh)
+            links.extend(link for link in more_links if key(link) in fresh)
+            gaps.update(more_gaps)
+            keys.extend(k for k in dict.fromkeys(older) if k in fresh)
+            if not fresh or known.intersection(older):
+                joined = True  # Reached known material, or the end of the feed.
+                break
+        if not joined:
+            cursor["continuity_lost"] = now
+    seen = set(keys)
+    cursor["recent"] = (keys + [k for k in cursor.get("recent") or () if k not in seen])[:RECENT]
+    return 0
 
 
 def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: int) -> Batch:
@@ -61,8 +121,11 @@ def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: in
             item_gaps: set[str] = set()
             if ep.adapter == "feed":
                 items, links, item_gaps = adapters.feed(response)
+                batch.retry_at = follow(ep, fetch, now, cursor, items, links, item_gaps)
             elif ep.adapter in {"listing", "documents"}:
                 links = adapters.listing(ep, response)
+                if ep.adapter == "listing":
+                    follow(ep, fetch, now, cursor, items, links, item_gaps)
             elif ep.adapter == "notice":
                 items = [adapters.extract(ep, response)]
             else:
@@ -80,11 +143,16 @@ def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: in
                 task["link"] = asdict(link)
                 queue[link.url] = task
             cursor.update(etag=response.etag, modified=response.modified, item_gaps=sorted(item_gaps))
+        # The server names how long its answer stays fresh; asking sooner returns the same.
+        cursor["fresh_until"] = now + response.max_age
     except CollectionGapError as exc:
         batch.parent_failure = str(exc)
         batch.gaps.add(str(exc))
         batch.retry_at = exc.retry_at
+        batch.throttled = exc.throttled
     batch.gaps.update(cursor.get("item_gaps", []))
+    if now - cursor.get("continuity_lost", now - DAY) < DAY:
+        batch.gaps.add(CONTINUITY_GAP)
     scheduled = sorted(
         (task for task in queue.values() if task["retry_at"] <= now
          and (task["pending"] or not batch.parent_failure)),
@@ -162,65 +230,113 @@ def save_item(conn: sqlite3.Connection, ep: Endpoint, item: Item, sources: list,
     return inserted, len(sources)
 
 
+def interval(conn: sqlite3.Connection, ep: Endpoint, now: int, baseline_at: int) -> int:
+    """Seconds until the next regular poll, following the source's own publishing rate.
+
+    The configured interval is the fastest pace. After a week of history the pace is
+    one poll per item published in that week, never more than MAX_SLOWDOWN times slower.
+    A notice page is always read at its configured pace: its changes carry no rhythm.
+    """
+    fastest = ep.interval_minutes * 60
+    if ep.adapter == "notice" or now - baseline_at < WEEK:
+        return fastest
+    published = conn.execute("""
+        SELECT count(DISTINCT revision_id) FROM source_sightings
+        WHERE endpoint_id=? AND generation=? AND first_seen>?
+    """, (ep.endpoint_id, ep.generation, now - WEEK)).fetchone()[0]
+    slowest = max(fastest, min(DAY, MAX_SLOWDOWN * fastest))
+    return int(min(slowest, max(fastest, WEEK // max(published, 1))))
+
+
+def issuers(sources: list[dict], item: Item) -> list[dict]:
+    """Members of a shared feed own the items carrying their tag; untagged members own the rest."""
+    if not any(source["tag"] for source in sources):
+        return sources
+    named = [source for source in sources if source["tag"] and source["tag"] in item.labels]
+    return named or [source for source in sources if not source["tag"]]
+
+
 def poll(conn: sqlite3.Connection, ep: Endpoint, fetch: Fetcher, now: int,
          lookback: int, children: int) -> dict:
-    sources = list(conn.execute("""
-        SELECT s.id,s.publisher FROM source_endpoints se JOIN sources s ON s.id=se.source_id
+    sources = [{"id": row["id"], "publisher": row["publisher"],
+                "tag": (json.loads(row["metadata"]).get("poll") or {}).get("tag")}
+               for row in conn.execute("""
+        SELECT s.id,s.publisher,s.metadata FROM source_endpoints se JOIN sources s ON s.id=se.source_id
         WHERE se.endpoint_id=? AND se.generation=? AND se.current=1 AND s.active=1 AND s.present=1
         ORDER BY s.id
-    """, (ep.endpoint_id, ep.generation)))
+    """, (ep.endpoint_id, ep.generation))]
     result = {"endpoint": ep.endpoint_id, "sources": [s["id"] for s in sources], "adapter": ep.adapter,
               "new_revisions": 0, "sightings": 0, "errors": [], "pending": 0, "unchanged": False}
     batch = retrieve(ep, fetch, now, lookback, children)
+    deferred = bool(batch.parent_failure and batch.throttled)
     with transaction(conn):
         if paused(conn):
             raise StaleEndpointError(ep.endpoint_id)
         pending = [t for t in batch.cursor.get("children", {}).values() if t["pending"]]
-        next_due = (now + min(DAY, 60 * 2 ** min(ep.failures, 10)) if batch.parent_failure
-                    else now + ep.interval_minutes * 60)
-        if pending:
-            next_due = min(next_due, max(now + 60, min(t["retry_at"] for t in pending)))
-        next_due = max(next_due, batch.retry_at)
-        if batch.parent_failure:
-            update_poll_state(conn, ep, next_due=next_due, failure=batch.parent_failure,
-                              child_progress=batch.cursor["children"] if ep.cursor.get("children") else None)
+        child_progress = batch.cursor["children"] if ep.cursor.get("children") else None
+        if deferred:
+            # The host asked every client to wait. Spread its endpoints over the
+            # minutes after that, so they do not all return in the same second.
+            next_due = max(now + 60, batch.retry_at) + zlib.crc32(ep.endpoint_id.encode()) % 240
+            update_poll_state(conn, ep, next_due=next_due, deferred=True, child_progress=child_progress)
         else:
-            update_poll_state(conn, ep, next_due=next_due, success_at=now,
-                              cursor=batch.cursor, baseline_complete=True)
-        conn.execute("DELETE FROM collection_gaps WHERE endpoint_id=? AND generation=?",
-                     (ep.endpoint_id, ep.generation))
-        conn.executemany("INSERT INTO collection_gaps VALUES(?,?,?,?)", [
-            (ep.endpoint_id, ep.generation, now, reason) for reason in batch.gaps
-        ])
+            next_due = (now + min(DAY, 60 * 2 ** min(ep.failures, 10)) if batch.parent_failure
+                        else max(now + interval(conn, ep, now, batch.cursor["baseline_at"]),
+                                 batch.cursor.get("fresh_until", 0)))
+            if pending:
+                next_due = min(next_due, max(now + 60, min(t["retry_at"] for t in pending)))
+            next_due = max(next_due, batch.retry_at)
+            if batch.parent_failure:
+                update_poll_state(conn, ep, next_due=next_due, failure=batch.parent_failure,
+                                  child_progress=child_progress)
+            else:
+                update_poll_state(conn, ep, next_due=next_due, success_at=now,
+                                  cursor=batch.cursor, baseline_complete=True)
+            conn.execute("DELETE FROM collection_gaps WHERE endpoint_id=? AND generation=?",
+                         (ep.endpoint_id, ep.generation))
+        unowned = False
         for item, after_baseline, floor, baseline_at in batch.observations:
-            revisions, sightings = save_item(conn, ep, item, sources, now, after_baseline, floor, baseline_at)
+            owners = issuers(sources, item)
+            if not owners:
+                unowned = True
+                continue
+            revisions, sightings = save_item(conn, ep, item, owners, now, after_baseline, floor, baseline_at)
             result["new_revisions"] += revisions
             result["sightings"] += sightings
-        result.update(errors=sorted(batch.gaps), pending=len(pending), unchanged=batch.unchanged)
+        if unowned:
+            batch.gaps.add("feed item names no configured issuer; add an untagged member to keep it")
+        if not deferred:
+            conn.executemany("INSERT INTO collection_gaps VALUES(?,?,?,?)", [
+                (ep.endpoint_id, ep.generation, now, reason) for reason in batch.gaps
+            ])
+        result.update(errors=sorted(batch.gaps), pending=len(pending), unchanged=batch.unchanged,
+                      deferred=deferred)
     return result
 
 
-def collect(conn: sqlite3.Connection, *, now: int | None = None, limit: int = 20,
-            lookback_hours: int = 0, children: int = 4, fetch: Fetcher | None = None,
-            endpoint_ids: Iterable[str] | None = None) -> dict:
-    if not 0 <= lookback_hours <= 48 or not 1 <= children <= 16 or not 1 <= limit <= 500:
-        raise ValueError("lookback_hours must be 0..48, children 1..16, limit 1..500")
-    tick_now = int(time.time()) if now is None else now
-    selected = set(endpoint_ids) if endpoint_ids is not None else None
+def limiter_state(conn: sqlite3.Connection) -> Path | None:
+    """Host buckets live next to the database, so separate runs share them."""
+    file = conn.execute("PRAGMA database_list").fetchone()[2]
+    return Path(file).with_name("host-rates.sqlite3") if file else None
 
+
+@contextmanager
+def host_fetcher(conn: sqlite3.Connection, now: int | None = None,
+                 fetch: Fetcher | None = None) -> Iterator[Fetcher]:
+    """A fetcher that honors, and records, every host's request to wait."""
     def check_cooldown(address: str) -> None:
         row = conn.execute("SELECT until_epoch FROM host_cooldowns WHERE host=?", (host(address),)).fetchone()
         current = int(time.time()) if now is None else now
         if row and row[0] > current:
             raise CollectionGapError("host Retry-After", row[0])
 
-    client = Client(before_request=check_cooldown)
+    client = None if fetch else Client(before_request=check_cooldown, state=limiter_state(conn))
 
     def guarded_fetch(url: str, headers: dict[str, str]) -> Response:
         if fetch:
             check_cooldown(url)
         try:
-            return (fetch or client)(url, headers)
+            return (fetch or client)(url, headers)  # type: ignore[misc]
         except CollectionGapError as exc:
             if exc.retry_at:
                 # The server's instruction outlives a stale endpoint snapshot.
@@ -230,14 +346,29 @@ def collect(conn: sqlite3.Connection, *, now: int | None = None, limit: int = 20
                                  (host(url), exc.retry_at))
             raise
 
+    try:
+        yield guarded_fetch
+    finally:
+        if client:
+            client.close()
+
+
+def collect(conn: sqlite3.Connection, *, now: int | None = None, limit: int = 20,
+            lookback_hours: int = 0, children: int = 4, fetch: Fetcher | None = None,
+            endpoint_ids: Iterable[str] | None = None) -> dict:
+    if not 0 <= lookback_hours <= 48 or not 1 <= children <= 16 or not 1 <= limit <= 500:
+        raise ValueError("lookback_hours must be 0..48, children 1..16, limit 1..500")
+    tick_now = int(time.time()) if now is None else now
+    selected = set(endpoint_ids) if endpoint_ids is not None else None
     rows = []
-    for ep in due_endpoints(conn, now=tick_now, limit=500 if selected is not None else limit):
-        if paused(conn) or len(rows) >= limit:
-            break
-        if selected is not None and ep.endpoint_id not in selected:
-            continue
-        try:
-            rows.append(poll(conn, ep, guarded_fetch, tick_now, lookback_hours, children))
-        except StaleEndpointError:
-            rows.append({"endpoint": ep.endpoint_id, "adapter": ep.adapter, "errors": ["stale snapshot"]})
+    with host_fetcher(conn, now, fetch) as guarded_fetch:
+        for ep in due_endpoints(conn, now=tick_now, limit=500 if selected is not None else limit):
+            if paused(conn) or len(rows) >= limit:
+                break
+            if selected is not None and ep.endpoint_id not in selected:
+                continue
+            try:
+                rows.append(poll(conn, ep, guarded_fetch, tick_now, lookback_hours, children))
+            except StaleEndpointError:
+                rows.append({"endpoint": ep.endpoint_id, "adapter": ep.adapter, "errors": ["stale snapshot"]})
     return {"paused": paused(conn), "endpoints": rows}

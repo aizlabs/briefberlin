@@ -21,6 +21,7 @@ dependencies = [
     "langdetect>=1.0.9",
     "de-core-news-sm @ https://github.com/explosion/spacy-models/releases/download/de_core_news_sm-3.8.0/de_core_news_sm-3.8.0-py3-none-any.whl",
     "boto3>=1.42.72",
+    "requests-ratelimiter>=0.7",
 ]
 
 [project.optional-dependencies]

@@ -35,6 +35,7 @@ class Item:
     date: str = ""
     guid: str = ""
     alias: str = ""
+    labels: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -43,6 +44,7 @@ class Link:
     title: str
     date: str = ""
     guid: str = ""
+    labels: tuple[str, ...] = ()
 
 
 def clean(text: str) -> str:
@@ -111,10 +113,12 @@ def feed(response: Response) -> tuple[list[Item], list[Link], set[str]]:
         guid = entry.get("id", "")
         raw = next((c.value for c in entry.get("content", []) if c.get("value")), "")
         evidence = strip_markup(raw or entry.get("summary", ""))
+        # Categories name the issuing body in a feed shared by several issuers.
+        labels = tuple(clean(t.get("term") or "") for t in entry.get("tags", []) if t.get("term"))
         if len(evidence) >= 30 and evidence != title:
-            items.append(Item(url, title, evidence, date, guid))
+            items.append(Item(url, title, evidence, date, guid, labels=labels))
         elif host(url) == host(response.url):
-            links.append(Link(url, title, date, guid))
+            links.append(Link(url, title, date, guid, labels))
         else:
             gaps.add(f"feed item {ordinal}: off-host item lacks evidence")
     return items, links, gaps
@@ -192,7 +196,8 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
         evidence = clean(result.stdout.decode("utf8", "replace"))
         if len(evidence) < 30:
             raise CollectionGapError("PDF lacks extractable evidence")
-        return Item(response.url, link.title, evidence, guid=link.guid, alias=link.url)
+        return Item(response.url, link.title, evidence, guid=link.guid, alias=link.url,
+                    labels=tuple(link.labels))
 
     doc = soup(response)
     notice = endpoint.adapter == "notice"
@@ -240,4 +245,5 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
     if len(evidence) < 30 or not title:
         raise CollectionGapError("publication lacks extractable evidence")
     return Item(public_url(response.url, url), title, evidence, date,
-                link.guid if link else "", link.url if link else "")
+                link.guid if link else "", link.url if link else "",
+                tuple(link.labels) if link else ())

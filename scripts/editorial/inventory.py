@@ -15,7 +15,7 @@ DEFAULT_REGISTRY = (
     SOURCE_REGISTRY if SOURCE_REGISTRY.exists() else Path(__file__).with_name("civic_sources.json")
 )
 ADAPTERS = {"feed", "listing", "documents", "notice", "lookup"}
-URL_FIELDS = {"monitor_url", "rss_url", "press_office_url", "example_url"}
+URL_FIELDS = {"monitor_url", "rss_url", "press_office_url", "example_url", "poll_url"}
 
 
 def required_text(obj: dict[str, Any], key: str) -> str:
@@ -72,6 +72,7 @@ class Poll:
     interval: int
     selector: str | None
     link_pattern: str | None
+    paginate: str | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +84,7 @@ class Source:
     poll: Poll
     resources: list[tuple[str, str, str]]
     metadata: str
+    tag: str | None = None
 
 
 def parse_source(raw: Any) -> Source:
@@ -91,7 +93,8 @@ def parse_source(raw: Any) -> Source:
     source_id = identifier(raw, "id")
     options = raw["poll"]
     unexpected = options.keys() - {
-        "endpoint_id", "adapter", "interval_minutes", "selector", "link_pattern", "note", "purpose"
+        "endpoint_id", "adapter", "interval_minutes", "selector", "link_pattern", "note", "purpose",
+        "paginate", "tag",
     }
     if unexpected:
         raise ValueError(f"{source_id}: unknown poll settings: {sorted(unexpected)}")
@@ -118,7 +121,17 @@ def parse_source(raw: Any) -> Source:
             re.compile(pattern)
         except re.error as exc:
             raise ValueError(f"{source_id}: invalid link_pattern") from exc
-    primary = "rss_url" if adapter == "feed" else "monitor_url"
+    # paginate: the query parameter that requests older pages of a feed.
+    # tag: the feed category naming this issuer inside a feed shared by several issuers.
+    paginate = required_text(options, "paginate") if "paginate" in options else None
+    tag = required_text(options, "tag") if "tag" in options else None
+    if (paginate or tag) and adapter != "feed":
+        raise ValueError(f"{source_id}: paginate and tag require the feed adapter")
+    if paginate and not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,31}", paginate):
+        raise ValueError(f"{source_id}: invalid paginate parameter")
+    # poll_url: a better address for the same publications, added without replacing the
+    # audited monitor_url or rss_url. Those stay as the reference a feed is checked against.
+    primary = "poll_url" if "poll_url" in raw else "rss_url" if adapter == "feed" else "monitor_url"
     url = required_text(raw, primary)
     lookup_purpose = options.get("purpose", "reference")
     if lookup_purpose not in ("contact", "subscription", "reference"):
@@ -138,8 +151,8 @@ def parse_source(raw: Any) -> Source:
         resources.append((field, address, roles[field]))
     return Source(
         source_id, required_text(raw, "publisher"), required_text(raw, "scope"), active,
-        Poll(key, request_url(url), adapter, interval, selector, pattern), resources,
-        json.dumps(raw, ensure_ascii=False, sort_keys=True),
+        Poll(key, request_url(url), adapter, interval, selector, pattern, paginate), resources,
+        json.dumps(raw, ensure_ascii=False, sort_keys=True), tag,
     )
 
 

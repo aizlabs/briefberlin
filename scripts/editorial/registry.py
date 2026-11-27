@@ -69,11 +69,11 @@ def _store_endpoint(
     if any(member.poll != poll for member in enabled):
         raise ValueError(f"incompatible active settings for {poll.key}")
     active = bool(enabled) and poll.adapter != "lookup"
-    content_config = (poll.url, poll.adapter, poll.selector, poll.link_pattern)
+    content_config = (poll.url, poll.adapter, poll.selector, poll.link_pattern, poll.paginate)
     generation = 1
     if existing is not None:
         old_config = (request_url(existing["url"]), existing["adapter"], existing["selector"],
-                      existing["link_pattern"])
+                      existing["link_pattern"], existing["paginate"])
         generation = existing["generation"] + int(
             bool(existing["rebaseline_on_activation"]) or old_config != content_config
         )
@@ -86,13 +86,13 @@ def _store_endpoint(
             """, (poll.interval * 60, endpoint_id, generation))
     conn.execute("""
         INSERT INTO endpoints(id,registry_key,url,generation,adapter,interval_minutes,
-                              selector,link_pattern,active) VALUES(?,?,?,?,?,?,?,?,?)
+                              selector,link_pattern,active,paginate) VALUES(?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(id) DO UPDATE SET url=excluded.url,generation=excluded.generation,
             adapter=excluded.adapter,interval_minutes=excluded.interval_minutes,
             selector=excluded.selector,link_pattern=excluded.link_pattern,active=excluded.active,
-            rebaseline_on_activation=0
+            paginate=excluded.paginate,rebaseline_on_activation=0
     """, (endpoint_id, poll.key, poll.url, generation, poll.adapter, poll.interval,
-          poll.selector, poll.link_pattern, active))
+          poll.selector, poll.link_pattern, active, poll.paginate))
     conn.execute("""
         INSERT INTO poll_state(endpoint_id,generation,url) VALUES(?,?,?)
         ON CONFLICT(endpoint_id,generation) DO NOTHING
@@ -165,6 +165,7 @@ class Endpoint:
     cursor: dict[str, Any]
     baseline_complete: bool
     failures: int
+    paginate: str | None = None
 
 
 def due_endpoints(
@@ -174,7 +175,7 @@ def due_endpoints(
         raise ValueError("limit must be nonnegative")
     rows = conn.execute("""
         SELECT e.id AS endpoint_id,e.generation,p.state_version,e.url,e.adapter,e.interval_minutes,
-               e.selector,e.link_pattern,p.cursor,p.baseline_complete,p.failures
+               e.selector,e.link_pattern,p.cursor,p.baseline_complete,p.failures,e.paginate
         FROM endpoints e JOIN poll_state p ON p.endpoint_id=e.id AND p.generation=e.generation
         WHERE e.active=1 AND p.next_due<=? ORDER BY p.next_due,e.id LIMIT ?
     """, (int(time.time()) if now is None else now, limit))
@@ -193,29 +194,37 @@ def update_poll_state(
     conn: sqlite3.Connection, endpoint: Endpoint, *, next_due: int,
     success_at: int | None = None, cursor: dict[str, Any] | None = None,
     failure: str | None = None, baseline_complete: bool | None = None,
-    child_progress: dict | None = None,
+    child_progress: dict | None = None, deferred: bool = False,
 ) -> None:
-    """Update after inserting observations in the same short transaction."""
+    """Update after inserting observations in the same short transaction.
+
+    A deferred poll was not attempted because its host asked every client to wait.
+    It moves the due time only: the endpoint's failure count and reason are kept.
+    """
     if not conn.in_transaction:
         raise RuntimeError("poll state and observations require an explicit transaction")
-    if (failure is None) == (success_at is None):
+    if deferred:
+        if failure is not None or success_at is not None:
+            raise ValueError("a deferred poll is neither a success nor a failure")
+    elif (failure is None) == (success_at is None):
         raise ValueError("provide one of success_at or failure")
-    if failure is not None and (cursor is not None or baseline_complete is not None):
+    if (failure is not None or deferred) and (cursor is not None or baseline_complete is not None):
         raise ValueError("failed polls must retain cursor and baseline")
     if child_progress is not None:
-        if failure is None:
+        if failure is None and not deferred:
             raise ValueError("child-only progress requires a failed parent")
         cursor = {**endpoint.cursor, "children": child_progress}
     changed = conn.execute("""
         UPDATE poll_state SET state_version=state_version+1,next_due=?,
             last_success=coalesce(?,last_success),cursor=coalesce(?,cursor),
             baseline_complete=coalesce(?,baseline_complete),
-            failures=CASE WHEN ? IS NULL THEN 0 ELSE failures+1 END,last_failure=?
+            failures=CASE WHEN ? THEN failures WHEN ? IS NULL THEN 0 ELSE failures+1 END,
+            last_failure=CASE WHEN ? THEN last_failure ELSE ? END
         WHERE endpoint_id=? AND generation=? AND state_version=? AND EXISTS(
             SELECT 1 FROM endpoints e WHERE e.id=poll_state.endpoint_id
             AND e.generation=poll_state.generation AND e.active=1)
     """, (next_due, success_at, json.dumps(cursor) if cursor is not None else None,
-          baseline_complete, failure, failure, endpoint.endpoint_id, endpoint.generation,
-          endpoint.state_version)).rowcount
+          baseline_complete, deferred, failure, deferred, failure, endpoint.endpoint_id,
+          endpoint.generation, endpoint.state_version)).rowcount
     if changed != 1:
         raise StaleEndpointError(endpoint.endpoint_id)

@@ -298,6 +298,13 @@ MIGRATIONS = [
     (
         "ALTER TABLE telegram_cards ADD COLUMN retry_at INTEGER",
     ),
+    (
+        "ALTER TABLE endpoints ADD COLUMN paginate TEXT",
+        """CREATE TABLE feed_checks (
+            source_id TEXT PRIMARY KEY REFERENCES sources(id),
+            checked_at INTEGER NOT NULL, state TEXT NOT NULL
+        )""",
+    ),
 ]
 
 
