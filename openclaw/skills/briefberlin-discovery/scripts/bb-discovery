@@ -6,24 +6,40 @@ import json
 import os
 import socket
 import sys
+from pathlib import Path
+
+SANDBOX_SOCKET = "/opt/briefberlin-socket/discovery.sock"
+
+
+def socket_path():
+    """The sandbox mounts the socket; an unsandboxed agent finds it in its own workspace."""
+    if "BB_DISCOVERY_SOCKET" in os.environ:
+        return os.environ["BB_DISCOVERY_SOCKET"]
+    local = Path(__file__).resolve().parents[4] / "socket" / "discovery.sock"
+    return SANDBOX_SOCKET if os.path.exists(SANDBOX_SOCKET) or not local.exists() else str(local)
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("op", choices=("claim", "decide"))
     parser.add_argument("id", help="invocation ID for claim, host token for decide")
+    parser.add_argument("file", nargs="?", help="decision file for decide; default stdin")
     args = parser.parse_args()
     request = {"op": args.op}
     if args.op == "claim":
         request["owner"] = args.id
     else:
-        raw = sys.stdin.buffer.read(64001)
+        if args.file:
+            with open(args.file, "rb") as source:
+                raw = source.read(64001)
+        else:
+            raw = sys.stdin.buffer.read(64001)
         if len(raw) > 64000:
             raise ValueError("decision exceeds 64000 bytes")
         request.update(token=args.id, decision=json.loads(raw))
     with socket.socket(socket.AF_UNIX) as client:
         client.settimeout(45)
-        client.connect(os.environ.get("BB_DISCOVERY_SOCKET", "/opt/briefberlin-socket/discovery.sock"))
+        client.connect(socket_path())
         client.sendall((json.dumps(request, ensure_ascii=False) + "\n").encode())
         client.shutdown(socket.SHUT_WR)
         with client.makefile("rb") as stream:
@@ -34,6 +50,8 @@ def main():
         if response.get("ok") is not True:
             raise ValueError(response.get("error", "host rejected request"))
         print(json.dumps(response["result"], ensure_ascii=False))
+    if args.op == "decide" and args.file and response["result"].get("state") != "retry":
+        os.unlink(args.file)  # A final receipt ends the need for the file.
 
 
 if __name__ == "__main__":
