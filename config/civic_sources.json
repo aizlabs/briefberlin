@@ -13,10 +13,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Presse-+und+Informationsamt+des+Landes+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Presse-+und+Informationsamt+des+Landes+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "presse-und-informationsamt-des-landes-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Presse- und Informationsamt des Landes Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -31,10 +34,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Bildung%2C+Jugend+und+Familie",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Bildung%2C+Jugend+und+Familie",
       "press_office_url": "https://www.berlin.de/sen/bjf/service/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-bildung-jugend-und-familie-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Bildung, Jugend und Familie"
       },
       "scope": "Berlin",
       "active": true,
@@ -49,10 +55,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Finanzen",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Finanzen",
       "press_office_url": "https://www.berlin.de/sen/finanzen/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-finanzen-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Finanzen"
       },
       "scope": "Berlin",
       "active": true,
@@ -67,10 +76,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Inneres+und+Sport",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Inneres+und+Sport",
       "press_office_url": "https://www.berlin.de/sen/inneres/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-inneres-und-sport-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Inneres und Sport"
       },
       "scope": "Berlin",
       "active": true,
@@ -85,10 +97,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Arbeit%2C+Soziales%2C+Gleichstellung%2C+Integration%2C+Vielfalt+und+Antidiskriminierung",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Arbeit%2C+Soziales%2C+Gleichstellung%2C+Integration%2C+Vielfalt+und+Antidiskriminierung",
       "press_office_url": "https://www.berlin.de/sen/asgiva/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-arbeit-soziales-gleichstellung-integration-vielfalt-und-antidiskriminierung-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Arbeit, Soziales, Gleichstellung, Integration, Vielfalt und Antidiskriminierung"
       },
       "scope": "Berlin",
       "active": true,
@@ -103,10 +118,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Justiz+und+Verbraucherschutz",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Justiz+und+Verbraucherschutz",
       "press_office_url": "https://www.berlin.de/sen/justva/presse/pressestellen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-justiz-und-verbraucherschutz-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Justiz und Verbraucherschutz"
       },
       "scope": "Berlin",
       "active": true,
@@ -121,10 +139,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Kultur+und+Gesellschaftlichen+Zusammenhalt",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Kultur+und+Gesellschaftlichen+Zusammenhalt",
       "press_office_url": "https://www.berlin.de/sen/kulteu/aktuelles/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-kultur-und-gesellschaftlichen-zusammenhalt-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Kultur und Gesellschaftlichen Zusammenhalt"
       },
       "scope": "Berlin",
       "active": true,
@@ -139,10 +160,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Stadtentwicklung%2C+Bauen+und+Wohnen",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Stadtentwicklung%2C+Bauen+und+Wohnen",
       "press_office_url": "https://www.berlin.de/sen/sbw/presse/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-stadtentwicklung-bauen-und-wohnen-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Stadtentwicklung, Bauen und Wohnen"
       },
       "scope": "Berlin",
       "active": true,
@@ -157,10 +181,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Mobilit%C3%A4t%2C+Verkehr%2C+Klimaschutz+und+Umwelt",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Mobilit%C3%A4t%2C+Verkehr%2C+Klimaschutz+und+Umwelt",
       "press_office_url": "https://www.berlin.de/sen/uvk/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-mobilitat-verkehr-klimaschutz-und-umwelt-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Mobilität, Verkehr, Klimaschutz und Umwelt"
       },
       "scope": "Berlin",
       "active": true,
@@ -175,10 +202,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Wirtschaft%2C+Energie+und+Betriebe",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Wirtschaft%2C+Energie+und+Betriebe",
       "press_office_url": "https://www.berlin.de/sen/web/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-wirtschaft-energie-und-betriebe-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Wirtschaft, Energie und Betriebe"
       },
       "scope": "Berlin",
       "active": true,
@@ -193,10 +223,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Wissenschaft%2C+Gesundheit+und+Pflege",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Senatsverwaltung+f%C3%BCr+Wissenschaft%2C+Gesundheit+und+Pflege",
       "press_office_url": "https://www.berlin.de/sen/wgp/presse/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "senatsverwaltung-fur-wissenschaft-gesundheit-und-pflege-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Senatsverwaltung für Wissenschaft, Gesundheit und Pflege"
       },
       "scope": "Berlin",
       "active": true,
@@ -211,10 +244,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Charlottenburg-Wilmersdorf",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Charlottenburg-Wilmersdorf",
       "press_office_url": "https://www.berlin.de/ba-charlottenburg-wilmersdorf/verwaltung/interne-dienste/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-charlottenburg-wilmersdorf-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Charlottenburg-Wilmersdorf"
       },
       "scope": "Berlin",
       "active": true,
@@ -229,10 +265,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Friedrichshain-Kreuzberg",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Friedrichshain-Kreuzberg",
       "press_office_url": "https://www.berlin.de/ba-friedrichshain-kreuzberg/aktuelles/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-friedrichshain-kreuzberg-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Friedrichshain-Kreuzberg"
       },
       "scope": "Berlin",
       "active": true,
@@ -247,10 +286,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Lichtenberg",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Lichtenberg",
       "press_office_url": "https://www.berlin.de/ba-lichtenberg/politik-und-verwaltung/behoerdenwegweiser/artikel.250462.php",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-lichtenberg-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Lichtenberg"
       },
       "scope": "Berlin",
       "active": true,
@@ -265,10 +307,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Marzahn-Hellersdorf",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Marzahn-Hellersdorf",
       "press_office_url": "https://www.berlin.de/ba-marzahn-hellersdorf/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-marzahn-hellersdorf-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Marzahn-Hellersdorf"
       },
       "scope": "Berlin",
       "active": true,
@@ -283,10 +328,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Mitte",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Mitte",
       "press_office_url": "https://www.berlin.de/ba-mitte/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-mitte-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Mitte"
       },
       "scope": "Berlin",
       "active": true,
@@ -301,10 +349,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Neuk%C3%B6lln",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Neuk%C3%B6lln",
       "press_office_url": "https://www.berlin.de/ba-neukoelln/aktuelles/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-neukolln-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Neukölln"
       },
       "scope": "Berlin",
       "active": true,
@@ -319,10 +370,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Pankow",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Pankow",
       "press_office_url": "https://www.berlin.de/ba-pankow/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-pankow-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Pankow"
       },
       "scope": "Berlin",
       "active": true,
@@ -337,10 +391,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Reinickendorf",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Reinickendorf",
       "press_office_url": "https://www.berlin.de/ba-reinickendorf/aktuelles/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-reinickendorf-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Reinickendorf"
       },
       "scope": "Berlin",
       "active": true,
@@ -355,10 +412,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Spandau",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Spandau",
       "press_office_url": "https://www.berlin.de/ba-spandau/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-spandau-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Spandau"
       },
       "scope": "Berlin",
       "active": true,
@@ -373,10 +433,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Steglitz-Zehlendorf",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Steglitz-Zehlendorf",
       "press_office_url": "https://www.berlin.de/ba-steglitz-zehlendorf/politik-und-verwaltung/service-und-organisationseinheiten/presse-oeffentlichkeitsarbeit-digitale-kommunikation/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-steglitz-zehlendorf-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Steglitz-Zehlendorf"
       },
       "scope": "Berlin",
       "active": true,
@@ -391,10 +454,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Tempelhof-Sch%C3%B6neberg",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Tempelhof-Sch%C3%B6neberg",
       "press_office_url": "https://www.berlin.de/ba-tempelhof-schoeneberg/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-tempelhof-schoneberg-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Tempelhof-Schöneberg"
       },
       "scope": "Berlin",
       "active": true,
@@ -409,10 +475,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Bezirksamt+Treptow-K%C3%B6penick",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Bezirksamt+Treptow-K%C3%B6penick",
       "press_office_url": "https://www.berlin.de/ba-treptow-koepenick/politik-und-verwaltung/service-und-organisationseinheiten/pressestelle/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "bezirksamt-treptow-kopenick-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bezirksamt Treptow-Köpenick"
       },
       "scope": "Berlin",
       "active": true,
@@ -426,10 +495,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Polizei+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Polizei+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "polizei-berlin-presseportal-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Polizei Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -443,10 +515,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Kammergericht+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Kammergericht+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "kammergericht-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Kammergericht Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -460,10 +535,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landesarbeitsgericht+%2F+Arbeitsgericht",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Landesarbeitsgericht+%2F+Arbeitsgericht",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landesarbeitsgericht-arbeitsgericht-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landesarbeitsgericht / Arbeitsgericht"
       },
       "scope": "Berlin and Brandenburg",
       "active": true,
@@ -477,10 +555,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Oberverwaltungsgericht+Berlin-Brandenburg",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Oberverwaltungsgericht+Berlin-Brandenburg",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "oberverwaltungsgericht-berlin-brandenburg-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Oberverwaltungsgericht Berlin-Brandenburg"
       },
       "scope": "Berlin and Brandenburg",
       "active": true,
@@ -494,10 +575,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Sozialgericht+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Sozialgericht+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "sozialgericht-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Sozialgericht Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -510,10 +594,13 @@
       "coverage": "Prosecution announcements, criminal charges and case updates",
       "channel": "Press search",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Strafverfolgungsbeh%C3%B6rden+%2F+General-%2C+Staats-+und+Amtsanwaltschaften",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "strafverfolgungsbehorden-general-staats-und-amtsanwaltschaften-updates",
-        "adapter": "listing",
-        "interval_minutes": 15
+        "endpoint_id": "berlin-de-pressemitteilungen",
+        "adapter": "feed",
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Strafverfolgungsbehörden / General-, Staats- und Amtsanwaltschaften"
       },
       "scope": "Berlin",
       "active": true,
@@ -526,10 +613,13 @@
       "coverage": "State constitutional decisions and proceedings",
       "channel": "Press search",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Verfassungsgerichtshof+des+Landes+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "verfassungsgerichtshof-des-landes-berlin-updates",
-        "adapter": "listing",
-        "interval_minutes": 15
+        "endpoint_id": "berlin-de-pressemitteilungen",
+        "adapter": "feed",
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Verfassungsgerichtshof des Landes Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -543,10 +633,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Verwaltungsgericht+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Verwaltungsgericht+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "verwaltungsgericht-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Verwaltungsgericht Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -560,10 +653,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Beauftragte+des+Senats+f%C3%BCr+Integration+und+Migration",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Beauftragte+des+Senats+f%C3%BCr+Integration+und+Migration",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "beauftragte-des-senats-fur-integration-und-migration-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Beauftragte des Senats für Integration und Migration"
       },
       "scope": "Berlin",
       "active": true,
@@ -577,10 +673,13 @@
       "channel": "Press search + RSS (empty at check)",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Beauftragter+zur+Aufarbeitung+der+SED-Diktatur",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Beauftragter+zur+Aufarbeitung+der+SED-Diktatur",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "beauftragter-zur-aufarbeitung-der-sed-diktatur-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Beauftragter zur Aufarbeitung der SED-Diktatur"
       },
       "scope": "Berlin",
       "active": true,
@@ -594,10 +693,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=B%C3%BCrger-+und+Polizeibeauftragter+des+Landes+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=B%C3%BCrger-+und+Polizeibeauftragter+des+Landes+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "burger-und-polizeibeauftragter-des-landes-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Bürger- und Polizeibeauftragter des Landes Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -611,10 +713,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Pflegebeauftragte+des+Landes+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Pflegebeauftragte+des+Landes+Berlin",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "pflegebeauftragte-des-landes-berlin-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Pflegebeauftragte des Landes Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -628,10 +733,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landestierschutzbeauftragte",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Landestierschutzbeauftragte",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landestierschutzbeauftragte-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landestierschutzbeauftragte"
       },
       "scope": "Berlin",
       "active": true,
@@ -645,10 +753,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landeswahlleitung",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Landeswahlleitung",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landeswahlleitung-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landeswahlleitung"
       },
       "scope": "Berlin",
       "active": true,
@@ -662,10 +773,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Berliner+Jobcenter",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Berliner+Jobcenter",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "berliner-jobcenter-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Berliner Jobcenter"
       },
       "scope": "Berlin",
       "active": true,
@@ -679,10 +793,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Haupt-Jugend-+und+Auszubildendenvertretung",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Haupt-Jugend-+und+Auszubildendenvertretung",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "haupt-jugend-und-auszubildendenvertretung-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Haupt-Jugend- und Auszubildendenvertretung"
       },
       "scope": "Berlin",
       "active": true,
@@ -696,10 +813,13 @@
       "channel": "Press search + RSS (empty at check)",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landesamt+f%C3%BCr+Einwanderung",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Landesamt+f%C3%BCr+Einwanderung",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landesamt-fur-einwanderung-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landesamt für Einwanderung"
       },
       "scope": "Berlin",
       "active": true,
@@ -713,10 +833,13 @@
       "channel": "Press search + RSS",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landesamt+f%C3%BCr+Fl%C3%BCchtlingsangelegenheiten+und+Unterbringung",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Landesamt+f%C3%BCr+Fl%C3%BCchtlingsangelegenheiten+und+Unterbringung",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landesamt-fur-fluchtlingsangelegenheiten-und-unterbringung-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landesamt für Flüchtlingsangelegenheiten und Unterbringung"
       },
       "scope": "Berlin",
       "active": true,
@@ -729,10 +852,13 @@
       "coverage": "Public health, social services and surveillance",
       "channel": "Press search",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landesamt+f%C3%BCr+Gesundheit+und+Soziales",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landesamt-fur-gesundheit-und-soziales-updates",
-        "adapter": "listing",
-        "interval_minutes": 15
+        "endpoint_id": "berlin-de-pressemitteilungen",
+        "adapter": "feed",
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landesamt für Gesundheit und Soziales"
       },
       "scope": "Berlin",
       "active": true,
@@ -745,10 +871,13 @@
       "coverage": "Heritage designations, conservation and archaeology",
       "channel": "Press search",
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Landesdenkmalamt",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "landesdenkmalamt-updates",
-        "adapter": "listing",
-        "interval_minutes": 15
+        "endpoint_id": "berlin-de-pressemitteilungen",
+        "adapter": "feed",
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Landesdenkmalamt"
       },
       "scope": "Berlin",
       "active": true,
@@ -763,10 +892,13 @@
       "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search?institutions%5B%5D=Rechnungshof+von+Berlin",
       "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?institutions%5B%5D=Rechnungshof+von+Berlin",
       "press_office_url": "https://www.berlin.de/rechnungshof/presse/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
       "poll": {
-        "endpoint_id": "rechnungshof-von-berlin-presseportal-updates",
+        "endpoint_id": "berlin-de-pressemitteilungen",
         "adapter": "feed",
-        "interval_minutes": 15
+        "interval_minutes": 10,
+        "paginate": "page",
+        "tag": "Rechnungshof von Berlin"
       },
       "scope": "Berlin",
       "active": true,
@@ -2668,6 +2800,24 @@
       },
       "active": true,
       "inventory": "approved-addition"
+    },
+    {
+      "id": "berlin-de-presseportal",
+      "publisher": "Land Berlin (Presseportal, weitere Stellen)",
+      "category": "Senate / state government",
+      "coverage": "Press releases from Berlin bodies that have no entry of their own in this directory",
+      "channel": "Press search + RSS",
+      "monitor_url": "https://www.berlin.de/presse/pressemitteilungen/index/search",
+      "rss_url": "https://www.berlin.de/presse/pressemitteilungen/index/feed?q=",
+      "poll": {
+        "endpoint_id": "berlin-de-pressemitteilungen",
+        "adapter": "feed",
+        "interval_minutes": 10,
+        "paginate": "page"
+      },
+      "scope": "Berlin",
+      "active": true,
+      "inventory": "rss-first"
     }
   ]
 }

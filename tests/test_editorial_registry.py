@@ -52,19 +52,28 @@ def mark(conn, endpoint):
 def test_original_inventory(conn):
     sync_registry(conn)
     metadata = [json.loads(row[0]) for row in conn.execute("SELECT metadata FROM sources")]
-    assert Counter(s["inventory"] for s in metadata) == {"november-audit": 151, "approved-addition": 8}
+    assert Counter(s["inventory"] for s in metadata) == {
+        "november-audit": 151, "approved-addition": 8, "rss-first": 1,
+    }
     assert {s["id"] for s in metadata if s["inventory"] == "approved-addition"} == {
         "infratest-dimap-berlin", "bizim-kiez", "immowelt-research", "rave-the-planet",
         "berliner-mieterverein", "gew-berlin", "dgb-berlin-brandenburg", "csd-berlin",
     }
-    urls = sorted(tuple(r) for r in conn.execute("SELECT source_id,field,url FROM source_resources"))
+    # Feeds found later are added as poll_url. They never replace an audited address.
+    added = [s["id"] for s in metadata if s["inventory"] == "rss-first"]
+    assert added == ["berlin-de-presseportal"]
+    urls = sorted(tuple(r) for r in conn.execute(
+        "SELECT source_id,field,url FROM source_resources WHERE field<>'poll_url' AND source_id<>?", added))
     assert len(urls) == 228
     # Sorted (original source ID, field, unmodified URL) from the November audit and additions.
     assert hashlib.sha256(json.dumps(urls, ensure_ascii=False).encode()).hexdigest() == (
         "c9ac4325cdf8999bf5063293ab9e51bd1ee68fef4d925883359927d97825ec53"
     )
     info = coverage(conn)
-    assert info["sources"] == 159
+    assert info["sources"] == 160
+    shared = [r for r in info["endpoints"] if r["endpoint_id"] == "berlin-de-pressemitteilungen"]
+    assert len(shared) == 45 and sum("tag" not in s["poll"] for s in metadata
+                                     if s["poll"]["endpoint_id"] == "berlin-de-pressemitteilungen") == 1
     assert set(info["active_poll_endpoints"]) == {"feed", "listing", "documents", "notice"}
     assert {"contact", "subscription", "reference", "example"} == {
         resource["purpose"] for resource in info["lookup_resources"]
@@ -319,7 +328,7 @@ def test_cli_and_output_boundary(tmp_path, monkeypatch, capsys):
     assert main([*args, "registry-sync", "--registry", str(DEFAULT_REGISTRY)]) == 0
     capsys.readouterr()
     assert main([*args, "coverage"]) == 0
-    assert json.loads(capsys.readouterr().out)["sources"] == 159
+    assert json.loads(capsys.readouterr().out)["sources"] == 160
 
 
 @pytest.mark.parametrize("from_output", [True, False])
