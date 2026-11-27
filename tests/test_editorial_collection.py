@@ -2,6 +2,7 @@
 
 import json
 from contextlib import closing
+from email.utils import formatdate
 
 import pytest
 
@@ -45,6 +46,24 @@ def rss(text="The city has approved extra funding for housing.", guid="g", title
     return f"""<rss version="2.0"><channel><title>Example</title><item><title>{title}</title>
         <link>{url}</link><guid isPermaLink="false">{guid}</guid><pubDate>{date}</pubDate>
         <description>{text}</description></item></channel></rss>"""
+
+
+def test_new_item_stays_eligible_when_a_new_endpoint_reads_it_first(conn, tmp_path):
+    path = registry(tmp_path / "r", ("city", "feed", "/city", "city"))
+    sync_registry(conn, path)
+    collect(conn, now=NOW, fetch=lambda url, h: response(url, rss(date=formatdate(NOW, usegmt=True))))
+    sync_registry(conn, registry(path, ("city", "feed", "/city", "city"), ("aaa", "feed", "/aaa", "aaa")))
+    fresh = rss(guid="new", url=STORY + "-new", date=formatdate(NOW + 400, usegmt=True))
+    seen = []
+    def fetch(url, headers):
+        seen.append(url)
+        return response(url, fresh)
+    collect(conn, now=NOW + 400, fetch=fetch)
+    assert seen[0].endswith("/aaa") and len(seen) == 2  # The endpoint without a baseline reads it first.
+    assert conn.execute("SELECT eligible FROM editorial_inputs WHERE url=?", (STORY + "-new",)).fetchone()[0] == 1
+    assert conn.execute("SELECT eligible FROM editorial_inputs WHERE url=?", (STORY,)).fetchone()[0] == 0
+    collect(conn, now=NOW + 800, fetch=fetch)
+    assert conn.execute("SELECT count(*) FROM editorial_inputs WHERE eligible=1").fetchone()[0] == 1
 
 
 def test_cross_feed_attribution_aliases_and_age(conn, tmp_path):

@@ -148,7 +148,30 @@ def test_live_observations_corrections_and_followups(conn):
                         (story,)).fetchone()[0] == 2
 
 
-@pytest.mark.parametrize("state", ["generating", "deploying", "declined", "expired", "skipped", "held"])
+@pytest.mark.parametrize("state", ["expired", "skipped"])
+def test_material_report_revises_a_model_disposition_and_keeps_queue_age(conn, state):
+    story = new_story(conn)
+    first_seen = conn.execute("SELECT first_seen FROM stories WHERE id=?", (story,)).fetchone()[0]
+    conn.execute("UPDATE stories SET status=? WHERE id=?", (state, story))
+    ingest(conn, 2)
+    p = claim(conn)
+    submit(conn, p, event(p, relationship="same", candidate_id=story, score=10))
+    row = conn.execute("SELECT status,model_score,evidence_version,needs_review,first_seen FROM stories "
+                       "WHERE id=?", (story,)).fetchone()
+    assert tuple(row) == ("pending", 10, 2, 0, first_seen)
+
+
+@pytest.mark.parametrize("state", ["expired", "skipped"])
+def test_identical_text_does_not_revise_a_model_disposition(conn, state):
+    story = new_story(conn)
+    conn.execute("UPDATE stories SET status=? WHERE id=?", (state, story))
+    ingest(conn, 2, text="Spandau housing update 1 at Havelufer.")
+    assert claim(conn)["state"] == "syndicated"  # A copy never reaches the model.
+    row = conn.execute("SELECT status,model_score,evidence_version FROM stories WHERE id=?", (story,)).fetchone()
+    assert tuple(row) == (state, 8, 1)
+
+
+@pytest.mark.parametrize("state", ["generating", "deploying", "declined", "held"])
 def test_frozen_content_and_explicit_dispositions_survive_material_reports(conn, state):
     story = new_story(conn)
     conn.execute("UPDATE stories SET status=? WHERE id=?", (state, story))

@@ -222,6 +222,9 @@ def save_item(conn: sqlite3.Connection, ep: Endpoint, item: Item, sources: list,
                                (report_id, content_hash)).fetchone()[0]
     if inserted and changed_notice:
         conn.execute("INSERT INTO notice_changes VALUES(?)", (revision_id,))
+    if eligible and after_baseline and not inserted:
+        # Another endpoint's first poll stored this as history; here it is new.
+        conn.execute("UPDATE report_revisions SET eligible=1 WHERE id=? AND eligible=0", (revision_id,))
     conn.executemany("""
         INSERT INTO source_sightings VALUES(?,?,?,?,?,?,1)
         ON CONFLICT(revision_id,source_id,endpoint_id,generation) DO UPDATE SET
