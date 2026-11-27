@@ -2140,9 +2140,10 @@
       "coverage": "Charges, investigations and results of Berlin prosecution proceedings",
       "channel": "Public source / records",
       "monitor_url": "https://www.berlin.de/generalstaatsanwaltschaft/presse/pressemitteilungen/",
+      "poll_url": "https://www.berlin.de/generalstaatsanwaltschaft/presse/pressemitteilungen/index.php/rss",
       "poll": {
         "endpoint_id": "staatsanwaltschaft-berlin-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Berlin",
@@ -2223,9 +2224,10 @@
       "coverage": "Investigations and findings released by the public-service newsroom",
       "channel": "Public source / records",
       "monitor_url": "https://www.presseportal.de/nr/51580",
+      "poll_url": "https://www.presseportal.de/rss/pm_51580.rss2?langid=1",
       "poll": {
         "endpoint_id": "rundfunk-berlin-brandenburg-rbb24-recherche-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Berlin and Brandenburg",
@@ -2324,9 +2326,10 @@
       "coverage": "University statements, research and institutional decisions",
       "channel": "Public source / records",
       "monitor_url": "https://uni-koeln.de/universitaet/aktuell/meldungen/presseinformationen",
+      "poll_url": "https://uni-koeln.de/universitaet/aktuell/meldungen/presseinformationen/feed.xml",
       "poll": {
         "endpoint_id": "universitat-zu-koln-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "North Rhine-Westphalia and research beyond the region",
@@ -2372,9 +2375,10 @@
       "coverage": "Regional police incident reports, appeals and updates",
       "channel": "Public source / records",
       "monitor_url": "https://polizei.brandenburg.de/pressemeldungen",
+      "poll_url": "https://polizei.brandenburg.de/pressemeldungen/rss",
       "poll": {
         "endpoint_id": "polizei-brandenburg-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Brandenburg",
@@ -2388,9 +2392,10 @@
       "coverage": "Parliamentary questions, answers, draft laws and official records",
       "channel": "Public source / records",
       "monitor_url": "https://www.bundestag.de/dokumente/textarchiv",
+      "poll_url": "https://www.bundestag.de/static/appdata/includes/rss/pressemitteilungen.rss",
       "poll": {
         "endpoint_id": "deutscher-bundestag-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Germany",
@@ -2484,9 +2489,10 @@
       "coverage": "Labour and social policy, benefits and legislative proposals",
       "channel": "Public source / records",
       "monitor_url": "https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/pressemitteilungen.html",
+      "poll_url": "https://www.bmas.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed.xml",
       "poll": {
         "endpoint_id": "bundesministerium-fur-arbeit-und-soziales-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Germany",
@@ -2534,9 +2540,10 @@
       "coverage": "Civil service, local government and public safety",
       "channel": "Public source / records",
       "monitor_url": "https://mik.brandenburg.de/mik/de/service/presse/pressemitteilungen/",
+      "poll_url": "https://mik.brandenburg.de/mik/de/rss/~pressemitteilung-des-mikrss.xml",
       "poll": {
         "endpoint_id": "ministerium-des-innern-und-fur-kommunales-des-landes-brandenburg-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Brandenburg",
@@ -2747,9 +2754,10 @@
       "channel": "Newsroom / announcements",
       "example_url": "https://www.ravetheplanet.com/events/rave-the-planet-parade-2026/",
       "archive_id": "BB-179",
+      "poll_url": "https://www.ravetheplanet.com/feed/",
       "poll": {
         "endpoint_id": "rave-the-planet-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "active": true,
@@ -2779,9 +2787,10 @@
       "channel": "Newsroom / announcements",
       "example_url": "https://www.gew-berlin.de/veranstaltungen/detailseite/jugendproteste-am-20-november",
       "archive_id": "BB-252",
+      "poll_url": "https://www.gew-berlin.de/rss-presse",
       "poll": {
         "endpoint_id": "gew-berlin-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "active": true,
@@ -2794,9 +2803,10 @@
       "scope": "Berlin and Brandenburg; select material Berlin impacts",
       "monitor_url": "https://berlin-brandenburg.dgb.de/presse/pressemitteilungen/",
       "channel": "Newsroom / announcements",
+      "poll_url": "https://berlin-brandenburg.dgb.de/pressemitteilungen-rss-feed.xml",
       "poll": {
         "endpoint_id": "dgb-berlin-brandenburg-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "active": true,
