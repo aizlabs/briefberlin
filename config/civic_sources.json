@@ -1570,10 +1570,9 @@
       "coverage": "Public spending audits, annual reports and recommendations",
       "channel": "Newsroom / announcements",
       "monitor_url": "https://www.berlin.de/rechnungshof/presse/pressemitteilungen/",
-      "poll_url": "https://www.berlin.de/rechnungshof/presse/pressemitteilungen/index.php/rss",
       "poll": {
         "endpoint_id": "rechnungshof-von-berlin-updates",
-        "adapter": "feed",
+        "adapter": "listing",
         "interval_minutes": 60
       },
       "scope": "Berlin",
