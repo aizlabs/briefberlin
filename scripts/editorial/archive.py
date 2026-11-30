@@ -255,7 +255,8 @@ def compare_manual_story(conn: sqlite3.Connection, live_id: str, items: list[Edi
     # Two rare shared names, or three rare shared words in all, make a pair worth an editor's look.
     rare = rare_words(conn)
     titles = words(" ".join(e.title + " " + " ".join(e.topics) for e in items if e.lang == "de"))
-    live_words = titles | words(" ".join(e.summary + " " + " ".join(e.topics) for e in items))
+    # Translations are left out: their words would meet any candidate described in that language.
+    live_words = titles | words(" ".join(e.summary for e in items if e.lang == "de"))
     for row in conn.execute("""SELECT s.id,s.title,s.summary,s.entities,s.place,
         group_concat(r.title || ' ' || r.evidence,' ') AS sources FROM stories s
         LEFT JOIN story_evidence e ON e.story_id=s.id LEFT JOIN report_revisions r ON r.id=e.revision_id
