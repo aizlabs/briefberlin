@@ -141,11 +141,15 @@ def test_manual_alias_hold_keeps_verified_clock_and_editor_can_link(tmp_path):
         sync_archive(conn, **kwargs, bootstrap_epoch=NOW-1, now=NOW-1)
         conn.execute("""INSERT INTO stories(id,title,first_seen,updated_at,model_score)
                         VALUES('candidate','Spandau housing',?,?,8)""", (NOW-10, NOW-9))
+        conn.execute("""INSERT INTO stories(id,title,first_seen,updated_at,model_score)
+                        VALUES('elsewhere','Spandau winter market 2026',?,?,8)""", (NOW-10, NOW-9))
         post(root, "spandau", shared="manual-id")
         post(root, "spandau-housing", shared="manual-id", level="B1")
         sitemap(fixture, "historical", "spandau", "spandau-housing")
         result = sync_archive(conn, **kwargs, now=NOW)
         assert not result["ready"] and result["issues"][-1]["candidate_id"] == "candidate"
+        # One shared place name or year is not a possible duplicate.
+        assert [r[0] for r in conn.execute("SELECT candidate_id FROM archive_comparisons")] == ["candidate"]
         assert setting(conn, "fallback_epoch") == str(NOW)
         assert conn.execute("SELECT verified_at FROM live_publications WHERE story_id='manual-id'").fetchone()[0] == NOW
         resolve_archive(conn, live_id="manual-id", candidate_id="candidate", outcome="same", actor="human")

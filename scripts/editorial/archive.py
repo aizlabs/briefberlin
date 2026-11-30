@@ -7,6 +7,7 @@ import time
 import uuid
 import xml.etree.ElementTree as ET
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -228,19 +229,41 @@ def resolve_archive(conn: sqlite3.Connection, *, live_id: str, candidate_id: str
     return {"live_id": live_id, "candidate_id": candidate_id, "outcome": outcome}
 
 
+def names(entities: str | None) -> str:
+    """Stored entity lists escape umlauts; decode them so a name stays one word."""
+    try:
+        return " ".join(map(str, json.loads(entities or "[]")))
+    except (TypeError, ValueError):
+        return entities or ""
+
+
+def rare_words(conn: sqlite3.Connection) -> Callable[[set[str]], set[str]]:
+    """Keep the words few stories use. Everyday words and numbers say nothing about one event."""
+    usage: dict[str, int] = defaultdict(int)
+    total = 0
+    for row in conn.execute("SELECT title,summary,entities,place FROM stories"):
+        total += 1
+        for word in words(" ".join((row[0] or "", row[1] or "", names(row[2]), row[3] or ""))):
+            usage[word] += 1
+    limit = max(3, total // 40)
+    return lambda found: {w for w in found if not w.isdigit() and usage[w] <= limit}
+
+
 def compare_manual_story(conn: sqlite3.Connection, live_id: str, items: list[Edition]) -> None:
     # A translation or simplified title can differ from the intake wording. Include the
     # original source text and edition topics when screening for a possible duplicate.
-    titles = words(" ".join(e.title for e in items if e.lang == "de"))
+    # Two rare shared names, or three rare shared words in all, make a pair worth an editor's look.
+    rare = rare_words(conn)
+    titles = words(" ".join(e.title + " " + " ".join(e.topics) for e in items if e.lang == "de"))
     live_words = titles | words(" ".join(e.summary + " " + " ".join(e.topics) for e in items))
     for row in conn.execute("""SELECT s.id,s.title,s.summary,s.entities,s.place,
         group_concat(r.title || ' ' || r.evidence,' ') AS sources FROM stories s
         LEFT JOIN story_evidence e ON e.story_id=s.id LEFT JOIN report_revisions r ON r.id=e.revision_id
         WHERE s.status NOT IN ('live','covered','declined','skipped','expired') AND s.id<>?
         GROUP BY s.id""", (live_id,)):
-        context = words(" ".join(str(value or "") for value in tuple(row)[1:]))
-        identifiers = words(" ".join(row[k] or "" for k in ("title", "entities", "place")))
-        if titles & identifiers or len(live_words & context) >= 2:
+        identifiers = words(" ".join((row["title"] or "", names(row["entities"]), row["place"] or "")))
+        context = identifiers | words(" ".join((row["summary"] or "", row["sources"] or "")))
+        if len(rare(titles & identifiers)) >= 2 or len(rare(live_words & context)) >= 3:
             conn.execute("INSERT OR IGNORE INTO archive_comparisons(live_id,candidate_id) VALUES(?,?)",
                          (live_id, row["id"]))
 
