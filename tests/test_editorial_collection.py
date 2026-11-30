@@ -155,6 +155,32 @@ def test_conditional_index_retries_pending_child(conn, tmp_path):
     assert row["new_revisions"] == 1 and row["unchanged"] and not row["errors"]
 
 
+def test_failing_child_waits_longer_each_time_and_leaves_the_index_alone(conn, tmp_path):
+    path = registry(tmp_path / "r", ("a", "listing", "/news", "a"))
+    doc = json.loads(path.read_text())
+    doc["sources"][0]["poll"]["interval_minutes"] = 60
+    path.write_text(json.dumps(doc))
+    sync_registry(conn, path)
+    seen = []
+    def fetch(u, h):
+        seen.append(u)
+        if u.endswith("/news"):
+            return response(u, '<main><a href="/a/2023/11/14/item">Story</a></main>')
+        raise CollectionGapError("missing publication content region")
+    tries = []
+    for minute in range(0, 61, 5):  # The service ticks every five minutes for an hour.
+        collect(conn, now=NOW + minute * 60, fetch=fetch)
+        cursor = json.loads(conn.execute("SELECT cursor FROM poll_state").fetchone()[0])
+        tries.append(next(iter(cursor["children"].values()))["tries"])
+    assert seen.count(ORIGIN + "/news") == 2  # At the start and when its hour is up.
+    assert tries == [1, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4]  # Retried after 5, then 10, then 20 minutes.
+    def paused(u, h):
+        raise CollectionGapError("host Retry-After", NOW + 9000)
+    collect(conn, now=NOW + 8000, fetch=paused)
+    cursor = json.loads(conn.execute("SELECT cursor FROM poll_state").fetchone()[0])
+    assert next(iter(cursor["children"].values()))["tries"] == 4  # A host pause is not the page's fault.
+
+
 def test_notice_normalization_and_pause_race(conn, tmp_path):
     sync_registry(conn, registry(tmp_path / "r", ("a", "notice", "/fixed", "a")))
     def page(body, footer):

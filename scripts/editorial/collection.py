@@ -22,6 +22,7 @@ DAY = 86400
 WEEK = 7 * DAY
 # Older pages read in one poll when the newest page shows nothing we already know.
 MAX_PAGES = 10
+CHILD_RETRY = 300
 # Item identities remembered per endpoint for the overlap check.
 RECENT = 400
 # A quiet source is polled at most this many times slower than its configured interval.
@@ -52,6 +53,7 @@ class Batch:
     unchanged: bool = False
     parent_failure: str | None = None
     throttled: bool = False
+    held: bool = False
 
 
 def page_url(url: str, parameter: str, number: int) -> str:
@@ -109,42 +111,46 @@ def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: in
                (("If-None-Match", "etag"), ("If-Modified-Since", "modified")) if cursor.get(key)}
     prior = cursor.get("children", {})
     queue = {url: dict(task) for url, task in prior.items()}
+    # Pages left over from the last listing bring the endpoint back early. Read only
+    # those then: the listing itself keeps its own pace.
+    batch.held = now < cursor.get("parent_due", 0) and any(t["pending"] for t in prior.values())
     try:
-        response = fetch(ep.url, headers)
-        if response.status == 304:
-            if not ep.baseline_complete:
-                raise CollectionGapError("304 without baseline")
-            batch.unchanged = True
-        else:
-            items: list[Item] = []
-            links: list[Link] = []
-            item_gaps: set[str] = set()
-            if ep.adapter == "feed":
-                items, links, item_gaps = adapters.feed(response)
-                batch.retry_at = follow(ep, fetch, now, cursor, items, links, item_gaps)
-            elif ep.adapter in {"listing", "documents"}:
-                links = adapters.listing(ep, response)
-                if ep.adapter == "listing":
-                    follow(ep, fetch, now, cursor, items, links, item_gaps)
-            elif ep.adapter == "notice":
-                items = [adapters.extract(ep, response)]
+        if not batch.held:
+            response = fetch(ep.url, headers)
+            if response.status == 304:
+                if not ep.baseline_complete:
+                    raise CollectionGapError("304 without baseline")
+                batch.unchanged = True
             else:
-                raise CollectionGapError("unsupported adapter")
-            for item in items:
-                batch.observations.append((item, ep.baseline_complete, first_floor, cutoff))
-            if len(links) > adapters.MAX_LINKS:
-                item_gaps.add("feed child link limit")
-            queue = {url: task for url, task in queue.items() if task["pending"]}
-            for link in links[:adapters.MAX_LINKS]:
-                task = dict(prior.get(link.url) or {
-                    "pending": True, "after_baseline": ep.baseline_complete,
-                    "last_attempt": 0, "retry_at": 0,
-                })
-                task["link"] = asdict(link)
-                queue[link.url] = task
-            cursor.update(etag=response.etag, modified=response.modified, item_gaps=sorted(item_gaps))
-        # The server names how long its answer stays fresh; asking sooner returns the same.
-        cursor["fresh_until"] = now + response.max_age
+                items: list[Item] = []
+                links: list[Link] = []
+                item_gaps: set[str] = set()
+                if ep.adapter == "feed":
+                    items, links, item_gaps = adapters.feed(response)
+                    batch.retry_at = follow(ep, fetch, now, cursor, items, links, item_gaps)
+                elif ep.adapter in {"listing", "documents"}:
+                    links = adapters.listing(ep, response)
+                    if ep.adapter == "listing":
+                        follow(ep, fetch, now, cursor, items, links, item_gaps)
+                elif ep.adapter == "notice":
+                    items = [adapters.extract(ep, response)]
+                else:
+                    raise CollectionGapError("unsupported adapter")
+                for item in items:
+                    batch.observations.append((item, ep.baseline_complete, first_floor, cutoff))
+                if len(links) > adapters.MAX_LINKS:
+                    item_gaps.add("feed child link limit")
+                queue = {url: task for url, task in queue.items() if task["pending"]}
+                for link in links[:adapters.MAX_LINKS]:
+                    task = dict(prior.get(link.url) or {
+                        "pending": True, "after_baseline": ep.baseline_complete,
+                        "last_attempt": 0, "retry_at": 0,
+                    })
+                    task["link"] = asdict(link)
+                    queue[link.url] = task
+                cursor.update(etag=response.etag, modified=response.modified, item_gaps=sorted(item_gaps))
+            # The server names how long its answer stays fresh; asking sooner returns the same.
+            cursor["fresh_until"] = now + response.max_age
     except CollectionGapError as exc:
         batch.parent_failure = str(exc)
         batch.gaps.add(str(exc))
@@ -155,7 +161,7 @@ def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: in
         batch.gaps.add(CONTINUITY_GAP)
     scheduled = sorted(
         (task for task in queue.values() if task["retry_at"] <= now
-         and (task["pending"] or not batch.parent_failure)),
+         and (task["pending"] or not (batch.parent_failure or batch.held))),
         key=lambda task: (task["last_attempt"], not task["pending"]),
     )
     for task in scheduled[:children]:
@@ -167,12 +173,16 @@ def retrieve(ep: Endpoint, fetch: Fetcher, now: int, lookback: int, children: in
                 raise CollectionGapError("unexpected child status")
             item = adapters.extract(ep, child, link)
         except CollectionGapError as exc:
-            task.update(pending=True, retry_at=max(now + 300, exc.retry_at), error=str(exc))
+            # A host pause says nothing about the page. Any other failure doubles the wait, up to a day.
+            tries = task.get("tries", 0) + (0 if exc.throttled else 1)
+            wait = min(DAY, CHILD_RETRY * 2 ** max(0, tries - 1))
+            task.update(pending=True, retry_at=max(now + wait, exc.retry_at), error=str(exc), tries=tries)
             batch.retry_at = max(batch.retry_at, exc.retry_at)
         else:
             batch.observations.append((item, task["after_baseline"], first_floor, cutoff))
             task.update(pending=False, retry_at=0, after_baseline=True)
             task.pop("error", None)
+            task.pop("tries", None)
     batch.gaps.update(t["error"] for t in queue.values() if t.get("error"))
     cursor["children"] = queue
     return batch
@@ -284,8 +294,11 @@ def poll(conn: sqlite3.Connection, ep: Endpoint, fetch: Fetcher, now: int,
             update_poll_state(conn, ep, next_due=next_due, deferred=True, child_progress=child_progress)
         else:
             next_due = (now + min(DAY, 60 * 2 ** min(ep.failures, 10)) if batch.parent_failure
+                        else batch.cursor["parent_due"] if batch.held
                         else max(now + interval(conn, ep, now, batch.cursor["baseline_at"]),
                                  batch.cursor.get("fresh_until", 0)))
+            if not batch.parent_failure:
+                batch.cursor["parent_due"] = next_due
             if pending:
                 next_due = min(next_due, max(now + 60, min(t["retry_at"] for t in pending)))
             next_due = max(next_due, batch.retry_at)
