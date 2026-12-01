@@ -129,3 +129,19 @@ def test_welcome_article_matches_author_led_editorial_policy():
     assert "Unsere Autorin Clara Becker" in welcome
     assert "Clara prüft, bearbeitet und genehmigt jeden Artikel" in welcome
     assert "intelligentes System" not in welcome
+
+
+def test_front_page_language_switch_links_to_editions():
+    homepage = (SITE_ROOT / "index.html").read_text(encoding="utf-8")
+    story = (SITE_ROOT / "_includes/story.html").read_text(encoding="utf-8")
+    footer_layout = (SITE_ROOT / "_layouts/default.html").read_text(encoding="utf-8")
+    controls = (SITE_ROOT / "_includes/frontpage-controls.html").read_text(encoding="utf-8")
+
+    # The header row is the real switch: links to /xx/ editions, as on every edition.
+    assert "language-edition-links.html" in homepage
+    assert "data-reader-lang-option" not in homepage
+    assert "reader-lang" not in controls
+    # The footer no longer duplicates it.
+    assert "language-edition-links.html" not in footer_layout
+    # Edition cards link back to the German original.
+    assert "story.translations.de" in story

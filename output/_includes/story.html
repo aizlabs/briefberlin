@@ -53,12 +53,11 @@
       {%- if story.reading_time %}
       <span class="story__reading-time">{{ include.ui.reading_time_label | default: '%d Min.' | replace: '%d', story.reading_time }}</span>
       {%- endif %}
-      {%- unless include.ui -%}
-      {%- for l in site.data.languages %}{% unless l.original %}{% if story.translations[l.code] %}
-      <a class="story__translation" data-lang="{{ l.code }}" href="{{ story.translations[l.code] | relative_url }}"
-         hreflang="{{ l.code }}" lang="{{ l.code }}" dir="{{ l.dir }}"><span aria-hidden="true">文A</span> {{ l.endonym }}</a>
-      {%- endif %}{% endunless %}{% endfor %}
-      {%- endunless %}
+      {%- comment -%} On a translated edition, keep the German text one tap away. {%- endcomment -%}
+      {%- if include.ui and story.translations.de %}
+      <a class="story__original" href="{{ story.translations.de | relative_url }}" hreflang="de" lang="de"
+         title="{{ include.ui.read_german_original | escape }}"><span aria-hidden="true">文A</span> Deutsch</a>
+      {%- endif %}
     </p>
   </div>
   {%- endfor %}

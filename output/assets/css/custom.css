@@ -1905,7 +1905,8 @@ body {
    Front page: reading languages and one story per news item
    ==========================================================================
    The language band sells the translations before the reader has to find the
-   dropdown inside an article. Compact buttons name each language in its own script. */
+   dropdown inside an article. Each pill links to that language's edition and names
+   the language in its own script. */
 
 .langband {
   max-width: var(--page-width);
@@ -1974,10 +1975,6 @@ body {
   margin-block-start: 0.65rem;
 }
 
-.page__footer .language-edition-nav .langband__list {
-  column-gap: 1rem;
-}
-
 .langband__option.langband__endonym {
   text-decoration: none;
 }
@@ -2008,10 +2005,9 @@ a.story__level.is-current {
   opacity: 1;
 }
 
-/* Hidden until the reader picks a language; index.html emits one rule per
-   language that reveals the matching link. */
-.story__translation {
-  display: none;
+/* On a translated edition: link from each story back to the German original. */
+.story__original {
+  display: inline-flex;
   align-items: center;
   gap: 0.3em;
   color: var(--accent);
@@ -2020,7 +2016,7 @@ a.story__level.is-current {
   letter-spacing: 0.02em;
 }
 
-.story__translation:hover {
+.story__original:hover {
   color: var(--accent);
   text-decoration: underline;
 }

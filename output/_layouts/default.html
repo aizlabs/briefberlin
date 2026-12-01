@@ -55,9 +55,6 @@
       <footer>
         {% include footer/custom.html %}
         {% include_cached footer.html ui_locale=page_lang %}
-        {% if page.url == '/' %}
-          {% include language-edition-links.html label="Nachrichten nach Sprache" %}
-        {% endif %}
       </footer>
     </div>
 

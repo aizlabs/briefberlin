@@ -28,22 +28,12 @@ organization_schema: true
 
 {%- comment -%}
   The translations are the feature a newcomer from Kyiv or Istanbul needs to see
-  first, so each language is named in its own script. Picking one shows a link
-  to that translation under every story; picking it again hides them.
+  first, so each language is named in its own script. Each one links to that
+  language's edition (/en/, /uk/ ...), the same switch every edition shows.
 {%- endcomment -%}
-<section class="langband" aria-labelledby="langband-title" data-langband>
-  <h2 class="langband__title" id="langband-title">Jeder Artikel auch in deiner Sprache</h2>
-  <ul class="langband__list">
-    {%- for l in site.data.languages %}{% unless l.original %}
-    <li>
-      <button type="button" class="langband__option" data-reader-lang-option="{{ l.code }}" aria-pressed="false"
-              lang="{{ l.code }}" dir="{{ l.dir }}">
-        <span class="langband__endonym">{{ l.endonym }}</span>
-      </button>
-    </li>
-    {%- endunless %}{% endfor %}
-  </ul>
-</section>
+<div class="langband">
+  {% include language-edition-links.html label="Jeder Artikel auch in deiner Sprache" pills=true current="de" %}
+</div>
 
 <nav class="levelbar" aria-label="Sprachniveau wählen" data-levelbar>
   <p class="levelbar__label" id="levelbar-label">Dein Niveau</p>
@@ -65,12 +55,6 @@ organization_schema: true
   matches neither stands alone as its own card. The level bar picks which version every story shows.
 {%- endcomment -%}
 {%- assign story_groups = paginator.posts | group_by_exp: "post", "post.story | default: post.description | default: post.url" -%}
-
-<style>
-  {%- for l in site.data.languages %}{% unless l.original %}
-  .frontpage[data-reader-lang="{{ l.code }}"] .story__translation[data-lang="{{ l.code }}"] { display: inline-flex; }
-  {%- endunless %}{% endfor %}
-</style>
 
 {% include frontpage-grid.html groups=story_groups %}
 

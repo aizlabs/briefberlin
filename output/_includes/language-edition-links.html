@@ -1,3 +1,10 @@
+{%- comment -%}
+  The front-page language switch: one link per edition, German original first.
+  Used in the same place on `/` and on every /xx/ edition so it behaves the
+  same everywhere. The current edition is matched by language code (not URL),
+  so paginated German pages (/page2/ ...) still mark Deutsch as current.
+{%- endcomment -%}
+{%- assign current_lang = include.current | default: page.lang | default: "de" -%}
 <nav class="language-edition-nav" aria-label="{{ include.label | escape }}">
   {% if include.pills %}<p class="langband__title">{{ include.label | escape }}</p>{% endif %}
   <ul class="langband__list">
@@ -7,7 +14,7 @@
         {% assign edition_url = '/' | append: language.code | append: '/' %}
       {% endunless %}
       <li>
-        <a href="{{ edition_url | relative_url }}" lang="{{ language.code }}" dir="{{ language.dir }}"{% if page.url == edition_url %} aria-current="page"{% endif %}{% if include.pills %} class="langband__option langband__endonym{% if page.url == edition_url %} is-active{% endif %}"{% endif %}>{{ language.endonym }}</a>
+        <a href="{{ edition_url | relative_url }}" lang="{{ language.code }}" dir="{{ language.dir }}"{% if language.code == current_lang %} aria-current="page"{% endif %}{% if include.pills %} class="langband__option langband__endonym{% if language.code == current_lang %} is-active{% endif %}"{% endif %}>{{ language.endonym }}</a>
       </li>
     {% endfor %}
   </ul>
