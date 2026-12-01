@@ -37,6 +37,17 @@ audio:
   timing_granularity: word
   highlight_context: sentence
 reading_time: 2
+translations:
+  de: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/
+  en: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/en/
+  tr: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/tr/
+  ru: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/ru/
+  ar: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/ar/
+  uk: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/uk/
+  pl: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/pl/
+  es: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/es/
+  fr: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/fr/
+  it: /articles/202831-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-a2/it/
 ---
 
 Das Pergamonmuseum ist ein sehr <button type="button" class="article-term" data-term-id="term-1">bekanntes</button> Museum in Berlin. Am 4. Juni 2027 öffnen zwei große <button type="button" class="article-term" data-term-id="term-2">Teile</button> wieder. Ab dem 1. Dezember kann man schon Tickets kaufen. Das sagt die <button type="button" class="article-term" data-term-id="term-3">Stiftung</button> Preußischer Kulturbesitz. Sie ist für viele Museen in Berlin <button type="button" class="article-term article-term--default" data-term-id="term-4">verantwortlich</button>.

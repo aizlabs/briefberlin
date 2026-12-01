@@ -39,6 +39,17 @@ audio:
   timing_granularity: word
   highlight_context: sentence
 reading_time: 3
+translations:
+  de: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/
+  en: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/en/
+  tr: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/tr/
+  ru: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/ru/
+  ar: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/ar/
+  uk: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/uk/
+  pl: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/pl/
+  es: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/es/
+  fr: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/fr/
+  it: /articles/203010-pergamonmuseum-in-berlin-oeffnet-im-juni-2027-wied-b1/it/
 ---
 
 Eines der <button type="button" class="article-term" data-term-id="term-1">bekanntesten</button> Museen Berlins öffnet bald wieder. Am 4. Juni 2027 sollen Teile des Pergamonmuseums wieder für Besucher öffnen. Dann kann man den <button type="button" class="article-term" data-term-id="term-2">Mittelbau</button> mit dem Pergamonsaal und den <button type="button" class="article-term" data-term-id="term-3">Nordflügel</button> mit dem Museum für Islamische Kunst besuchen. Tickets für <button type="button" class="article-term" data-term-id="term-4">feste Zeiten</button> gibt es ab dem 1. Dezember im <button type="button" class="article-term article-term--default" data-term-id="term-5">Vorverkauf</button>. Die <button type="button" class="article-term article-term--default" data-term-id="term-6">Bauarbeiten</button> laufen schon seit 2013, und seit Oktober 2023 ist das Haus ganz <button type="button" class="article-term" data-term-id="term-7">geschlossen</button>. Sie gehören zum großen Masterplan Museumsinsel der <button type="button" class="article-term" data-term-id="term-8">Stiftung</button> Preußischer <button type="button" class="article-term" data-term-id="term-9">Kulturbesitz</button>.

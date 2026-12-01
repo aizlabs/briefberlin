@@ -39,6 +39,17 @@ audio:
   timing_granularity: word
   highlight_context: sentence
 reading_time: 3
+translations:
+  de: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/
+  en: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/en/
+  tr: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/tr/
+  ru: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/ru/
+  ar: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/ar/
+  uk: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/uk/
+  pl: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/pl/
+  es: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/es/
+  fr: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/fr/
+  it: /articles/232752-leere-behoerdengebaeude-in-berlin-werden-zu-293-ne-b1/it/
 ---
 
 Die HOWOGE, eine <button type="button" class="article-term article-term--default" data-term-id="term-1">Wohnungsbaugesellschaft</button> des Landes Berlin, will im <button type="button" class="article-term" data-term-id="term-2">Bezirk</button> Lichtenberg 293 neue Wohnungen <button type="button" class="article-term" data-term-id="term-3">schaffen</button>. Dafür nutzt sie zwei Orte, die seit Jahren <button type="button" class="article-term article-term--default" data-term-id="term-4">leer stehen</button>. Es geht um das Haus Zum Hechtgraben 1 und ein <button type="button" class="article-term" data-term-id="term-5">früheres</button> <button type="button" class="article-term" data-term-id="term-6">Strahlenschutz</button>-<button type="button" class="article-term" data-term-id="term-7">Gelände</button> an der Waldowallee in Karlshorst. 188 Wohnungen <button type="button" class="article-term" data-term-id="term-8">entstehen</button> durch <button type="button" class="article-term article-term--default" data-term-id="term-9">Umbau</button>, 105 in neuen Häusern. <button type="button" class="article-term" data-term-id="term-10">Mindestens</button> die Hälfte bekommt Fördergeld vom Staat. Deshalb dürfen dort nur <button type="button" class="article-term" data-term-id="term-11">Haushalte</button> mit <button type="button" class="article-term article-term--default" data-term-id="term-12">Wohnberechtigungsschein</button> wohnen, also Menschen mit wenig <button type="button" class="article-term" data-term-id="term-13">Einkommen</button>. <button type="button" class="article-term" data-term-id="term-14">Geschäftsführerin</button> Inga Stein-Barthelmes sagt, neue Häuser auf freien <button type="button" class="article-term" data-term-id="term-15">Flächen</button> bleiben das wichtigste <button type="button" class="article-term" data-term-id="term-16">Mittel</button> für <button type="button" class="article-term" data-term-id="term-17">günstigen</button> <button type="button" class="article-term" data-term-id="term-18">Wohnraum</button>. <button type="button" class="article-term" data-term-id="term-19">Trotzdem</button> zeigen die Projekte, wie man leere Gebäude weiter nutzen kann.

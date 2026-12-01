@@ -36,6 +36,17 @@ audio:
   timing_granularity: word
   highlight_context: sentence
 reading_time: 2
+translations:
+  de: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/
+  en: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/en/
+  tr: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/tr/
+  ru: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/ru/
+  ar: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/ar/
+  uk: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/uk/
+  pl: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/pl/
+  es: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/es/
+  fr: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/fr/
+  it: /articles/232611-howoge-macht-aus-leeren-haeusern-fast-300-wohnunge-a2/it/
 ---
 
 Die HOWOGE ist eine Firma für <button type="button" class="article-term article-term--default" data-term-id="term-1">Wohnungen</button>. Sie <button type="button" class="article-term" data-term-id="term-2">gehört</button> dem Land Berlin. Die HOWOGE will in Berlin 293 neue <button type="button" class="article-term article-term--default" data-term-id="term-1">Wohnungen</button> <button type="button" class="article-term" data-term-id="term-3">bauen</button>. Dafür <button type="button" class="article-term" data-term-id="term-4">nutzt</button> sie zwei <button type="button" class="article-term" data-term-id="term-5">Orte</button> mit Häusern, die seit Jahren leer sind.
