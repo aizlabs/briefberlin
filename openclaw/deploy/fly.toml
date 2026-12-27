@@ -1,0 +1,45 @@
+# Fly.io host file for the BriefBerlin bot. Everything else (image, volume layout, keys)
+# is the same on every host; see docs/openclaw-fly-deployment-plan.md.
+#
+#   fly deploy openclaw/deploy --ha=false
+#
+# Keys are Fly secrets, pushed by fly-secrets.sh. Nothing secret belongs in this file.
+
+app = "briefberlin-bot"
+primary_region = "fra"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # Fly's proxy reaches the gateway over the private network, not loopback.
+  BB_GATEWAY_BIND = "lan"
+  # Telegram calls this address; a call also starts a stopped machine.
+  BB_TELEGRAM_WEBHOOK_URL = "https://briefberlin-bot.fly.dev/telegram-webhook"
+
+[mounts]
+  source = "bot_data"
+  destination = "/opt/openclaw"
+  initial_size = "5gb"
+
+[http_service]
+  internal_port = 18789
+  force_https = true
+  # Fly's own idle stop counts open connections only, so it would stop the machine in
+  # the middle of a generation. The machine is stopped from inside instead (Phase 4).
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "1m"
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 2
+  # Measured: about 1.2 GB idle, 1.7 GB at start; 2 GB leaves too little for a generation.
+  memory = "4gb"
