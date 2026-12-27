@@ -85,6 +85,9 @@ fi
 if [ -n "${BB_TELEGRAM_CHAT_ID:-}" ]; then
   printf '%s\n' "$BB_TELEGRAM_CHAT_ID" > "$WORK/.bb-telegram-target"
 fi
+# Tells the agent what this chat is for; without it a pasted article is just answered.
+mkdir -p "$HOME/.openclaw/workspace"
+cp "$LIB/workspace-AGENTS.md" "$HOME/.openclaw/workspace/AGENTS.md"
 python3 "$LIB/render_config.py" "$LIB/openclaw.template.json" "$HOME/.openclaw/openclaw.json"
 
 log "starting OpenClaw"

@@ -22,7 +22,7 @@ ENV HOME=/opt/openclaw \
     PATH=/opt/openclaw/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 COPY --chmod=755 entrypoint.sh /usr/local/lib/briefberlin-bot/entrypoint.sh
-COPY --chmod=644 render_config.py openclaw.template.json /usr/local/lib/briefberlin-bot/
+COPY --chmod=644 render_config.py openclaw.template.json workspace-AGENTS.md /usr/local/lib/briefberlin-bot/
 
 VOLUME /opt/openclaw
 EXPOSE 18789
