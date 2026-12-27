@@ -173,7 +173,7 @@ def test_main_routes_usage_report_to_stderr_when_audio_generation_fails(
     def fail_generation(*_args):
         raise RuntimeError("synthetic failure")
 
-    monkeypatch.setattr(post_audio, "load_config", lambda _environment: base_config)
+    monkeypatch.setattr(post_audio, "load_config", lambda _environment, **_kwargs: base_config)
     monkeypatch.setattr(post_audio, "collect_run_usage", stub_collect_run_usage)
     monkeypatch.setattr(post_audio, "_run_post_audio", fail_generation)
 

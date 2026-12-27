@@ -13,7 +13,7 @@ from typing import Any, Dict, List
 
 import yaml
 from dotenv import load_dotenv
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, ValidationInfo, model_validator
 
 from scripts.language_profiles import SUPPORTED_GLOSSARY_RULES, SUPPORTED_PROMPT_PACKS
 from scripts.models import (
@@ -68,7 +68,30 @@ class AppConfig(BaseModel):
     ranking: Dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode='after')
-    def validate_llm_keys(self) -> 'AppConfig':
+    def validate_llm_keys(self, info: ValidationInfo) -> 'AppConfig':
+        # Commands that call no text model (audio for a finished post) load the config
+        # with require_llm_keys=False, so they run without a text-model key.
+        if (info.context or {}).get('require_llm_keys', True):
+            self._require_llm_keys()
+
+        if self.language.prompt_pack not in SUPPORTED_PROMPT_PACKS:
+            supported = ", ".join(sorted(SUPPORTED_PROMPT_PACKS))
+            raise ValueError(
+                f"Unsupported language.prompt_pack '{self.language.prompt_pack}'. "
+                f"Supported prompt packs: {supported}. Add a prompt pack implementation "
+                "before enabling this value."
+            )
+
+        if self.language.glossary_rules not in SUPPORTED_GLOSSARY_RULES:
+            supported = ", ".join(sorted(SUPPORTED_GLOSSARY_RULES))
+            raise ValueError(
+                f"Unsupported language.glossary_rules '{self.language.glossary_rules}'. "
+                f"Supported glossary rules: {supported}. Add glossary rule implementation "
+                "before enabling this value."
+            )
+        return self
+
+    def _require_llm_keys(self) -> None:
         if self.llm.provider == 'openai' and not self.llm.openai_api_key and not self.llm.base_url:
             if self.llm.anthropic_api_key:
                 self.llm.provider = 'anthropic'
@@ -89,23 +112,6 @@ class AppConfig(BaseModel):
                 raise ValueError(f"ANTHROPIC_API_KEY is required: {role} uses {model}")
             if provider == 'openai' and not (self.llm.openai_api_key or self.llm.base_url):
                 raise ValueError(f"OPENAI_API_KEY is required: {role} uses {model}")
-
-        if self.language.prompt_pack not in SUPPORTED_PROMPT_PACKS:
-            supported = ", ".join(sorted(SUPPORTED_PROMPT_PACKS))
-            raise ValueError(
-                f"Unsupported language.prompt_pack '{self.language.prompt_pack}'. "
-                f"Supported prompt packs: {supported}. Add a prompt pack implementation "
-                "before enabling this value."
-            )
-
-        if self.language.glossary_rules not in SUPPORTED_GLOSSARY_RULES:
-            supported = ", ".join(sorted(SUPPORTED_GLOSSARY_RULES))
-            raise ValueError(
-                f"Unsupported language.glossary_rules '{self.language.glossary_rules}'. "
-                f"Supported glossary rules: {supported}. Add glossary rule implementation "
-                "before enabling this value."
-            )
-        return self
 
 
 def load_yaml(filepath: Path) -> Dict[str, Any]:
@@ -130,12 +136,14 @@ def deep_merge(base: Dict, override: Dict) -> Dict:
     return result
 
 
-def load_config(environment: str = 'local') -> AppConfig:
+def load_config(environment: str = 'local', require_llm_keys: bool = True) -> AppConfig:
     """
     Load configuration with hierarchical merging and Pydantic validation
 
     Args:
         environment: 'local' or 'production'
+        require_llm_keys: False for commands that call no text model; the API-key
+            checks for the configured text models are then skipped
 
     Returns:
         AppConfig instance
@@ -160,7 +168,9 @@ def load_config(environment: str = 'local') -> AppConfig:
     final_config_dict = apply_env_overrides(merged_config_dict)
 
     # Instantiate Pydantic model for validation and type-safe access
-    return AppConfig(**final_config_dict)
+    return AppConfig.model_validate(
+        final_config_dict, context={'require_llm_keys': require_llm_keys}
+    )
 
 
 def load_language_config(environment: str = 'local') -> LanguageConfig:

@@ -226,7 +226,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     failed = False
     try:
         args = parse_args(argv)
-        config = load_config(args.environment)
+        # Narration calls no text model, so no text-model key is needed.
+        config = load_config(args.environment, require_llm_keys=False)
         with collect_run_usage(config.llm.usage_reporting, config.llm.provider) as report:
             return _run_post_audio(args, config)
     except Exception as exc:

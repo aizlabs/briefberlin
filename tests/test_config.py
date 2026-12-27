@@ -531,3 +531,26 @@ class TestTranslationsConfig:
         monkeypatch.setenv("TRANSLATIONS_ENABLED", "false")
         result = apply_env_overrides({"translations": {"enabled": True}})
         assert result["translations"]["enabled"] is False
+
+
+def test_load_config_requires_text_model_keys_by_default(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+
+    with pytest.raises(ValidationError, match="OPENAI_API_KEY"):
+        load_config("local")
+
+
+def test_load_config_without_text_model_keys_for_audio_only_commands(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
+
+    config = load_config("local", require_llm_keys=False)
+
+    assert config.audio.provider == "elevenlabs"
+    # The other checks still run.
+    monkeypatch.setenv("LANGUAGE_PROMPT_PACK", "italian")
+    with pytest.raises(ValidationError, match="Unsupported language.prompt_pack"):
+        load_config("local", require_llm_keys=False)
