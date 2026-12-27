@@ -9,6 +9,7 @@
 #   OPENCLAW_MODEL                               model the agent uses
 #   BB_GIT_SSH_KEY_B64                           base64 deploy key with write access
 #   BB_GIT_NAME, BB_GIT_EMAIL                    commit author
+#   BB_IDLE_STOP_MINUTES                         stop the gateway after this long idle (unset: never)
 #   OPENAI_API_KEY, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY,
 #   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY     written to the repo .env for the pipeline
 set -eu
@@ -92,4 +93,26 @@ python3 "$LIB/render_config.py" "$LIB/openclaw.template.json" "$HOME/.openclaw/o
 
 log "starting OpenClaw"
 cd /app
-exec node /app/docker-entrypoint.mjs "$@"
+if [ -z "${BB_IDLE_STOP_MINUTES:-}" ]; then
+  exec node /app/docker-entrypoint.mjs "$@"
+fi
+
+# --- Stop when idle (hosts that bill by running time) --------------------------
+# The gateway runs as a child so that an idle stop can end with exit code 0: the host
+# then leaves the machine stopped instead of restarting it as a crash.
+marker=/tmp/bb-idle-stop
+rm -f "$marker"
+node /app/docker-entrypoint.mjs "$@" &
+pid=$!
+trap 'kill -TERM "$pid" 2>/dev/null' TERM INT
+"$LIB/idle-stop.sh" "$pid" "$BB_IDLE_STOP_MINUTES" "$marker" &
+rc=0
+while kill -0 "$pid" 2>/dev/null; do
+  rc=0
+  wait "$pid" || rc=$?
+done
+if [ -f "$marker" ]; then
+  log "stopped because idle"
+  exit 0
+fi
+exit "$rc"

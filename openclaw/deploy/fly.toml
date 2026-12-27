@@ -16,6 +16,8 @@ primary_region = "fra"
   BB_GATEWAY_BIND = "lan"
   # Telegram calls this address; a call also starts a stopped machine.
   BB_TELEGRAM_WEBHOOK_URL = "https://briefberlin-bot.fly.dev/telegram-webhook"
+  # The machine stops itself after this long with nothing to do (idle-stop.sh).
+  BB_IDLE_STOP_MINUTES = "15"
 
 [mounts]
   source = "bot_data"
@@ -26,7 +28,7 @@ primary_region = "fra"
   internal_port = 18789
   force_https = true
   # Fly's own idle stop counts open connections only, so it would stop the machine in
-  # the middle of a generation. The machine is stopped from inside instead (Phase 4).
+  # the middle of a generation. The machine stops itself instead (BB_IDLE_STOP_MINUTES).
   auto_stop_machines = "off"
   auto_start_machines = true
   min_machines_running = 0
