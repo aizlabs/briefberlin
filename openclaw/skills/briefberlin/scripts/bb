@@ -191,9 +191,16 @@ Error: ${err:-unknown}"
 A2: ${URLS[0]}
 B1: ${URLS[1]}$audio_note"
   if [ "${BB_WATCH:-1}" = 1 ]; then
-    systemd-run --user --quiet --collect --unit="bb-watch-${sha:0:12}" \
-      "$HERE/bb_watch.sh" "$sha" "${URLS[@]}" >/dev/null 2>&1 \
-      || notify "Note: I couldn't start the deploy watcher, so there won't be a 'live' message. Check the links in a few minutes."
+    # With a systemd user session the watcher runs as its own unit. Without one (containers)
+    # it is detached into its own session, so it outlives this command.
+    if ! systemd-run --user --quiet --collect --unit="bb-watch-${sha:0:12}" \
+      "$HERE/bb_watch.sh" "$sha" "${URLS[@]}" >/dev/null 2>&1; then
+      if command -v setsid >/dev/null 2>&1; then
+        setsid nohup "$HERE/bb_watch.sh" "$sha" "${URLS[@]}" >/dev/null 2>&1 < /dev/null &
+      else
+        notify "Note: I couldn't start the deploy watcher, so there won't be a 'live' message. Check the links in a few minutes."
+      fi
+    fi
   fi
   echo "PUBLISHED: ${sha:0:7}.${audio_note:+ $(echo "$audio_note" | tr -d "\n")} Result and links were sent to Telegram; a second message follows when the deploy finishes."
   ;;

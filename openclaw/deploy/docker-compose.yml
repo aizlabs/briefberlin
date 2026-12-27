@@ -1,0 +1,17 @@
+# The BriefBerlin Telegram bot on one machine: local testing, or a VPS.
+#   docker compose -f openclaw/deploy/docker-compose.yml up -d --build
+# Secrets come from bot.env beside this file (ignored by git). Without it the
+# container still boots, with Telegram off, for a smoke test.
+services:
+  bot:
+    build: .
+    image: briefberlin-bot
+    restart: unless-stopped
+    env_file:
+      - path: bot.env
+        required: false
+    volumes:
+      - bot-data:/opt/openclaw
+
+volumes:
+  bot-data:
