@@ -27,6 +27,8 @@ The Telegram workflow the OpenClaw bot runs: paste an article â†’ **Generate** â
 - Keys live in `/opt/openclaw/work/briefberlin/.env`: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`,
   `ELEVENLABS_API_KEY`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`. The AWS user may only
   `s3:PutObject`/`s3:AbortMultipartUpload` on `briefberlin-audio-prod/articles/*`.
+  `OPENAI_API_KEY` is optional: without it `claude-sonnet-5-5` translates and posts get no
+  picture.
 - Save or replace a key (the account has no login shell, hence `--exec`):
 
   ```powershell

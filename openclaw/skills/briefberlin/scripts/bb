@@ -30,6 +30,7 @@ notify() {
   err=$(python3 "$HERE/bb_tg.py" "${args[@]}" "$1" 2>&1 >/dev/null) || { echo "WARNING: Telegram notification failed: $err"; return 1; }
 }
 RETRY_BUTTONS="Retry=bb-generate Cancel=bb-cancel"
+have_openai_key() { grep -qE '^OPENAI_API_KEY=.+' .env 2>/dev/null; }
 # Public URL of each post, using the site's /articles/<slug>/ convention.
 post_urls() {
   local url base f slug
@@ -82,9 +83,14 @@ generate)
   [ -f "$src" ] || { echo "ERROR: source file not found"; exit 2; }
   [ -f "$STATE" ] && { echo "ERROR: an article is already waiting. Run publish or discard first."; exit 3; }
   [ -z "$(git status --porcelain)" ] || { echo "ERROR: repo has uncommitted changes. Stopping."; exit 3; }
-  grep -qE '^OPENAI_API_KEY=.+' .env 2>/dev/null || { echo "ERROR: no OPENAI_API_KEY in .env"; exit 4; }
   if [ "${BB_PROVIDER:-anthropic}" = anthropic ]; then
     grep -qE '^ANTHROPIC_API_KEY=.+' .env 2>/dev/null || { echo "ERROR: no ANTHROPIC_API_KEY in .env"; exit 4; }
+    # The OpenAI key is optional: without it Claude translates too (and there is no picture).
+    if ! have_openai_key && [ -z "${LLM_TRANSLATION_MODEL:-}" ]; then
+      export LLM_TRANSLATION_MODEL=claude-sonnet-5-5
+    fi
+  else
+    have_openai_key || { echo "ERROR: no OPENAI_API_KEY in .env"; exit 4; }
   fi
   git pull -q --ff-only origin main || { echo "ERROR: could not update from GitHub"; exit 5; }
   mkdir -p private-input
@@ -220,6 +226,7 @@ illustrate)
   # Usage: bb illustrate STORY "English image prompt" "German alt text". Generates and attaches one image.
   need_pending
   [ $# -eq 4 ] || { echo "usage: bb illustrate STORY PROMPT ALT"; exit 2; }
+  have_openai_key || { echo "NO IMAGE: no OPENAI_API_KEY in .env, so no picture. Continue with preview."; exit 0; }
   "$UV" run python "$HERE/bb_images.py" illustrate "$2" "$3" "$4" -- $(posts)
   ;;
 add-image)

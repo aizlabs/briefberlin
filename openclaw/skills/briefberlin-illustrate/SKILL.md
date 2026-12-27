@@ -16,5 +16,5 @@ Use only `/opt/openclaw/.openclaw/workspace/skills/briefberlin/scripts/bb`. Do n
 3. Run `bb illustrate <story> "<prompt>" "<alt>"` once. It generates the picture with OpenAI gpt-image-2 (medium quality, 1280x720 WebP), checks it and attaches it; this takes about a minute.
    - `<prompt>`: English, describing the scene, medium and light, ending with "No text, no logos."
    - `<alt>`: one plain German sentence describing what the picture shows, for example "Eine Pflegekraft steckt einen Stimmzettel in eine rote Box."
-4. It prints `IMAGE ADDED` on success. If it prints ERROR, run it once more with a corrected prompt; after a second ERROR continue without a picture: the article stays publishable.
+4. It prints `IMAGE ADDED` on success. If it prints `NO IMAGE`, pictures are switched off (no OpenAI key): do not retry, continue without a picture. If it prints ERROR, run it once more with a corrected prompt; after a second ERROR continue without a picture: the article stays publishable.
 5. Report to the user in English (one short line), never in German. Do not send the image to the chat yourself; `bb preview` sends it with the articles.

@@ -72,7 +72,7 @@ fi
 echo
 echo "2. Model and media keys"
 ask ANTHROPIC_API_KEY "Anthropic API key"
-ask OPENAI_API_KEY "OpenAI API key"
+ask OPENAI_API_KEY "OpenAI API key (optional: without it Claude translates and there are no pictures)"
 ask ELEVENLABS_API_KEY "ElevenLabs API key"
 ask AWS_ACCESS_KEY_ID "AWS access key ID (audio upload user)"
 ask AWS_SECRET_ACCESS_KEY "AWS secret access key"
@@ -102,7 +102,8 @@ fi
 
 echo
 echo "Saved in $ENV_FILE:"
-for name in TELEGRAM_BOT_TOKEN BB_TELEGRAM_CHAT_ID ANTHROPIC_API_KEY OPENAI_API_KEY ELEVENLABS_API_KEY \
+for name in TELEGRAM_BOT_TOKEN BB_TELEGRAM_CHAT_ID ANTHROPIC_API_KEY ELEVENLABS_API_KEY \
   AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY BB_GIT_SSH_KEY_B64; do
   if have "$name"; then echo "  set      $name"; else echo "  MISSING  $name"; fi
 done
+if have OPENAI_API_KEY; then echo "  set      OPENAI_API_KEY"; else echo "  not set  OPENAI_API_KEY (optional)"; fi

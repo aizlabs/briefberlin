@@ -27,7 +27,7 @@ The root `Dockerfile` and `docker-compose.yml` (pipeline only) are not touched.
 | 1 | Telegram bot token | OpenClaw, `bb_tg.py` | @BotFather | see "Bot token" below |
 | 2 | Your Telegram chat ID | allowlist, `.bb-telegram-target` | e.g. @userinfobot | not secret, but kept with the rest |
 | 3 | `ANTHROPIC_API_KEY` | pipeline (writes, adapts, grades) and the OpenClaw agent | Anthropic console | new key named for the bot, with a monthly spend limit |
-| 4 | `OPENAI_API_KEY` | translations, illustrations (`gpt-image-2`) | OpenAI dashboard | new project key with a spend limit |
+| 4 | `OPENAI_API_KEY` (optional) | translations, illustrations (`gpt-image-2`). Without it `claude-sonnet-5-5` translates and posts get no picture | OpenAI dashboard | new project key with a spend limit |
 | 5 | `ELEVENLABS_API_KEY` | article audio at publish | ElevenLabs | text-to-speech only, if the plan allows scoping |
 | 6 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` | MP3 upload to `briefberlin-audio-prod` | AWS IAM | the existing upload-only user (`s3:PutObject`, `s3:AbortMultipartUpload` on `articles/*`), new access key |
 | 7 | GitHub deploy key (SSH) | `git pull` / `git push origin main` | generated on your laptop | this repo only, write access |
