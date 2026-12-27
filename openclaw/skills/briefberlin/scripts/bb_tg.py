@@ -17,12 +17,14 @@ import html
 import json
 import re
 import sys
+import time
 import urllib.error
 import urllib.request
 import uuid
 
 CONFIG = "/opt/openclaw/.openclaw/openclaw.json"
 TARGET = "/opt/openclaw/work/.bb-telegram-target"
+ATTEMPTS = 5
 
 
 def _token() -> str:
@@ -60,20 +62,38 @@ def send(text: str, buttons: list[tuple[str, str]] | None = None, markdown: bool
         data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
-    try:
-        with urllib.request.urlopen(request, timeout=30) as response:
-            result = json.load(response)
-    except urllib.error.HTTPError as err:
+    return int(_request(request, timeout=10)["result"]["message_id"])
+
+
+def _request(request: urllib.request.Request, timeout: float) -> dict:
+    """Calls the Bot API, retrying when the connection fails or times out.
+
+    A reply lost after Telegram accepted the message makes the retry send it twice;
+    that is rarer and cheaper than a preview or a button that never arrives.
+    """
+    reason: object = ""
+    for attempt in range(ATTEMPTS):
+        if attempt:
+            time.sleep(attempt)
         try:
-            description = json.load(err).get("description", "")
-        except ValueError:
-            description = ""
-        raise RuntimeError(f"Telegram API HTTP {err.code}: {description}") from None
-    except urllib.error.URLError as err:
-        raise RuntimeError(f"Telegram API unreachable: {err.reason}") from None
-    if not result.get("ok"):
-        raise RuntimeError(f"Telegram API error: {result.get('description')}")
-    return int(result["result"]["message_id"])
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                result = json.load(response)
+        except urllib.error.HTTPError as err:
+            try:
+                description = json.load(err).get("description", "")
+            except ValueError:
+                description = ""
+            raise RuntimeError(f"Telegram API HTTP {err.code}: {description}") from None
+        except urllib.error.URLError as err:
+            reason = err.reason
+            continue
+        except OSError as err:  # a timeout while reading the reply is not a URLError
+            reason = err
+            continue
+        if not result.get("ok"):
+            raise RuntimeError(f"Telegram API error: {result.get('description')}")
+        return result
+    raise RuntimeError(f"Telegram API unreachable after {ATTEMPTS} tries: {reason}")
 
 
 def _call(method: str, data: bytes, content_type: str) -> dict:
@@ -82,20 +102,7 @@ def _call(method: str, data: bytes, content_type: str) -> dict:
         data=data,
         headers={"Content-Type": content_type},
     )
-    try:
-        with urllib.request.urlopen(request, timeout=60) as response:
-            result = json.load(response)
-    except urllib.error.HTTPError as err:
-        try:
-            description = json.load(err).get("description", "")
-        except ValueError:
-            description = ""
-        raise RuntimeError(f"Telegram API HTTP {err.code}: {description}") from None
-    except urllib.error.URLError as err:
-        raise RuntimeError(f"Telegram API unreachable: {err.reason}") from None
-    if not result.get("ok"):
-        raise RuntimeError(f"Telegram API error: {result.get('description')}")
-    return result
+    return _request(request, timeout=60)
 
 
 def send_photo(path: str, caption: str = "") -> int:
