@@ -1,16 +1,41 @@
 ---
-title: "Freiwillige sammeln Müll in Berliner Parks"
+title: Freiwillige sammeln Müll in Berliner Parks
 date: 2026-12-27 12:29:24+01:00
-author: "clara-becker"
+author: clara-becker
 level: A2
-story: "20261227-122801-freiwillige-raeumen-muell-in-berliner-pa"
-category: "Stadtleben"
-summary: "In Berlin sammeln Freiwillige viel Müll in Parks, und es gibt Streit mit der Stadtreinigung BSR."
-description: "Freiwillige sammeln in Berliner Parks Müll und Spritzen, die die BSR aus Arbeitsschutzgründen liegen lässt, etwa im Görlitzer Park in Berlin."
-topics: ["BSR", "G\u00f6rlitzer Park", "Neuk\u00f6lln", "Lietzenseepark", "M\u00fcllsammelaktion", "Spritzen", "BSR lie\u00adgen"]
-keywords: ["BSR", "G\u00f6rlitzer Park", "Neuk\u00f6lln", "Lietzenseepark", "M\u00fcllsammelaktion", "Spritzen", "BSR lie\u00adgen"]
+story: 20261227-122801-freiwillige-raeumen-muell-in-berliner-pa
+category: Stadtleben
+summary: In Berlin sammeln Freiwillige viel Müll in Parks, und es gibt Streit mit
+  der Stadtreinigung BSR.
+description: Freiwillige sammeln in Berliner Parks Müll und Spritzen, die die BSR
+  aus Arbeitsschutzgründen liegen lässt, etwa im Görlitzer Park in Berlin.
+topics:
+- BSR
+- Görlitzer Park
+- Neukölln
+- Lietzenseepark
+- Müllsammelaktion
+- Spritzen
+- BSR lie­gen
+keywords:
+- BSR
+- Görlitzer Park
+- Neukölln
+- Lietzenseepark
+- Müllsammelaktion
+- Spritzen
+- BSR lie­gen
 sources: []
-audio: null
+audio:
+  url: https://media.briefberlin.de/articles/2026/12/20261227-122924-freiwillige-sammeln-muell-in-berliner-parks-a2/article.mp3
+  format: mp3
+  mime_type: audio/mpeg
+  provider: elevenlabs
+  voice: BWfLElHIfDtE09FrC6tz
+  size_bytes: 3110495
+  timings_url: https://media.briefberlin.de/articles/2026/12/20261227-122924-freiwillige-sammeln-muell-in-berliner-parks-a2/article.timings.json
+  timing_granularity: word
+  highlight_context: sentence
 reading_time: 3
 translations:
   de: /articles/122924-freiwillige-sammeln-muell-in-berliner-parks-a2/

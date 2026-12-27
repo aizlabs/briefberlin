@@ -1,16 +1,42 @@
 ---
-title: "Freiwillige räumen Berliner Parks auf und kritisieren die Stadtreinigung"
+title: Freiwillige räumen Berliner Parks auf und kritisieren die Stadtreinigung
 date: 2026-12-27 12:31:59+01:00
-author: "clara-becker"
+author: clara-becker
 level: B1
-story: "20261227-122801-freiwillige-raeumen-muell-in-berliner-pa"
-category: "Stadtleben"
-summary: "In Berlin sammeln Freiwillige viel Müll in Parks, den die Stadtreinigung liegen lässt, und fordern mit einer Petition klare Zuständigkeiten."
-description: "Freiwillige sammeln in Berliner Parks Müll und Spritzen, die die BSR aus Arbeitsschutzgründen liegen lässt, etwa im Görlitzer Park in Berlin."
-topics: ["BSR", "G\u00f6rlitzer Park", "Neuk\u00f6lln", "Lietzenseepark", "M\u00fcllsammelaktion", "Spritzen", "BSR lie\u00adgen"]
-keywords: ["BSR", "G\u00f6rlitzer Park", "Neuk\u00f6lln", "Lietzenseepark", "M\u00fcllsammelaktion", "Spritzen", "BSR lie\u00adgen"]
+story: 20261227-122801-freiwillige-raeumen-muell-in-berliner-pa
+category: Stadtleben
+summary: In Berlin sammeln Freiwillige viel Müll in Parks, den die Stadtreinigung
+  liegen lässt, und fordern mit einer Petition klare Zuständigkeiten.
+description: Freiwillige sammeln in Berliner Parks Müll und Spritzen, die die BSR
+  aus Arbeitsschutzgründen liegen lässt, etwa im Görlitzer Park in Berlin.
+topics:
+- BSR
+- Görlitzer Park
+- Neukölln
+- Lietzenseepark
+- Müllsammelaktion
+- Spritzen
+- BSR lie­gen
+keywords:
+- BSR
+- Görlitzer Park
+- Neukölln
+- Lietzenseepark
+- Müllsammelaktion
+- Spritzen
+- BSR lie­gen
 sources: []
-audio: null
+audio:
+  url: https://media.briefberlin.de/articles/2026/12/20261227-123159-freiwillige-raeumen-berliner-parks-auf-und-kritisieren-die-stadtreinigung-b1/article.mp3
+  format: mp3
+  mime_type: audio/mpeg
+  provider: elevenlabs
+  voice: BWfLElHIfDtE09FrC6tz
+  size_bytes: 3396797
+  podcast_guid: urn:uuid:3b0bffb1-f95b-5745-9f75-9bfc170f960a
+  timings_url: https://media.briefberlin.de/articles/2026/12/20261227-123159-freiwillige-raeumen-berliner-parks-auf-und-kritisieren-die-stadtreinigung-b1/article.timings.json
+  timing_granularity: word
+  highlight_context: sentence
 reading_time: 3
 translations:
   de: /articles/123159-freiwillige-raeumen-berliner-parks-auf-und-kritisi-b1/
