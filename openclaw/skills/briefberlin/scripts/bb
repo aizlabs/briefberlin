@@ -31,6 +31,11 @@ notify() {
 }
 RETRY_BUTTONS="Retry=bb-generate Cancel=bb-cancel"
 have_openai_key() { grep -qE '^OPENAI_API_KEY=.+' .env 2>/dev/null; }
+# The OpenAI key is optional: without it every pipeline command (generation and the audio
+# step at publish) runs on Claude, which then translates too, and there is no picture.
+if [ "${BB_PROVIDER:-anthropic}" = anthropic ] && ! have_openai_key; then
+  export LLM_PROVIDER=anthropic LLM_TRANSLATION_MODEL=${LLM_TRANSLATION_MODEL:-claude-sonnet-5-5}
+fi
 # Public URL of each post, using the site's /articles/<slug>/ convention.
 post_urls() {
   local url base f slug
@@ -85,10 +90,6 @@ generate)
   [ -z "$(git status --porcelain)" ] || { echo "ERROR: repo has uncommitted changes. Stopping."; exit 3; }
   if [ "${BB_PROVIDER:-anthropic}" = anthropic ]; then
     grep -qE '^ANTHROPIC_API_KEY=.+' .env 2>/dev/null || { echo "ERROR: no ANTHROPIC_API_KEY in .env"; exit 4; }
-    # The OpenAI key is optional: without it Claude translates too (and there is no picture).
-    if ! have_openai_key && [ -z "${LLM_TRANSLATION_MODEL:-}" ]; then
-      export LLM_TRANSLATION_MODEL=claude-sonnet-5-5
-    fi
   else
     have_openai_key || { echo "ERROR: no OPENAI_API_KEY in .env"; exit 4; }
   fi
