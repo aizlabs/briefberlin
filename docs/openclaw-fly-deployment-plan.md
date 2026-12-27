@@ -74,6 +74,9 @@ protection is narrow keys with spend limits, which is why the table asks for the
 
 ### Phase 0: decisions (YOU, about 10 minutes)
 
+Decided: a new bot (the old one is left alone), the default agent model
+(`anthropic/claude-sonnet-5-5`), region Frankfurt.
+
 1. Bot token: revoke-and-reissue or new bot.
 2. Which model the OpenClaw agent itself uses (it only routes buttons and writes the image
    prompt, so a small Claude model is enough). Default: Anthropic, same key as the pipeline.
@@ -95,8 +98,9 @@ protection is narrow keys with spend limits, which is why the table asks for the
 ### Phase 2: full test on your laptop (YOU + me)
 
 8. **YOU:** create keys 1 to 7, save them in your password manager, run
-   `openclaw/deploy/set-secrets.sh local`. For key 7 the script generates the SSH key pair
-   and prints the one `gh` command that registers the public half.
+   `openclaw/deploy/set-secrets.sh`. It reads your Telegram user ID from the new bot's
+   inbox, and for key 7 it generates the SSH key pair and offers to register the public
+   half with `gh`.
 9. Start with `docker compose up`, Telegram in long-polling mode (no public address needed).
 10. **YOU:** paste a test article in Telegram, tap Generate, check the preview, tap
     **Discard**. Then once more with a real article and **Publish**.
