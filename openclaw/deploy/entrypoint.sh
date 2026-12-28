@@ -101,7 +101,7 @@ fi
 # The gateway runs as a child so that an idle stop can end with exit code 0: the host
 # then leaves the machine stopped instead of restarting it as a crash.
 marker=/tmp/bb-idle-stop
-rm -f "$marker"
+rm -f "$marker" "$WORK/.bb-done"
 node /app/docker-entrypoint.mjs "$@" &
 pid=$!
 trap 'kill -TERM "$pid" 2>/dev/null' TERM INT

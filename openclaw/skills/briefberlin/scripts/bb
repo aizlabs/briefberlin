@@ -17,6 +17,10 @@ cd "$REPO" || { echo "ERROR: repo not found"; exit 2; }
 WORK=/opt/openclaw/work
 INBOX=${BB_INBOX:-$WORK/inbox}
 LOGS=${BB_LOGS:-$WORK/logs}
+# Written when a publish or discard has finished: the host's idle watchdog (if any) then
+# stops the machine soon instead of waiting for its long timer. New work clears it.
+DONE=${BB_DONE:-$WORK/.bb-done}
+case "${1:-}" in received|generate) rm -f "$DONE" ;; esac
 # Sends a message straight to the user's Telegram chat through bb_tg.py (Telegram Bot API).
 # Not `openclaw message send`: that writes into the agent's session (losing command results)
 # and turns button values into plugin-only callbacks that never reach the agent.
@@ -194,6 +198,7 @@ Error: ${err:-unknown}"
   rm -f "$ERRF"
   sha=$(git rev-parse HEAD)
   forget_source
+  : > "$DONE"
   notify "Published (commit ${sha:0:7}). GitHub Pages is deploying now; I'll message again when it's live.
 A2: ${URLS[0]}
 B1: ${URLS[1]}$audio_note"
@@ -215,6 +220,7 @@ discard)
   need_pending
   check_id "${2:-}"
   clean_output; forget_source
+  : > "$DONE"
   notify "Discarded: both articles and the saved source were deleted. Nothing was published."
   echo "DISCARDED: article and source deleted."
   ;;

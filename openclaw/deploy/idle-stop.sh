@@ -8,12 +8,17 @@
 # Busy means: a bb command, the pipeline or the deploy watcher is running, or the agent
 # wrote to its run log since the last check. An article waiting for Publish/Discard does
 # not count: its state is on the volume and survives the stop.
+#
+# After a publish or discard, bb leaves a done marker; the wait is then
+# BB_DONE_STOP_SECONDS (default 90) instead of MINUTES. The deploy watcher still counts
+# as busy, so the "live" message goes out first.
 set -u
 pid=$1
 minutes=$2
 marker=$3
 limit=$((minutes * 60))
 RUNS=$HOME/.openclaw/agents
+DONE=$HOME/work/.bb-done
 
 busy() { pgrep -f 'skills/briefberlin/scripts/bb|briefberlin-(manual|audio-post)' >/dev/null; }
 # Newest write to any agent run log, in seconds since the epoch (empty if there is none).
@@ -31,8 +36,15 @@ while kill -0 "$pid" 2>/dev/null; do
   fi
   written=$(last_agent_write)
   if [ -n "$written" ] && [ "$written" -gt "$last" ]; then last=$written; fi
-  if [ $((now - last)) -ge "$limit" ]; then
-    echo "[bb-idle] nothing to do for $minutes minutes, stopping"
+  wait_for=$limit
+  reason="nothing to do for $minutes minutes"
+  if [ -f "$DONE" ]; then
+    wait_for=${BB_DONE_STOP_SECONDS:-90}
+    reason="article finished"
+  fi
+  if [ $((now - last)) -ge "$wait_for" ]; then
+    echo "[bb-idle] $reason, stopping"
+    rm -f "$DONE"
     : > "$marker"
     kill -TERM "$pid" 2>/dev/null
     exit 0
