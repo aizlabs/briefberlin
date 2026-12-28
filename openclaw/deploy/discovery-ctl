@@ -1,0 +1,22 @@
+#!/bin/bash
+# Operator commands for the discovery trial, run inside the container:
+#   docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl report
+#
+#   report          scored stories and source health, as JSON
+#   log [LINES]     the scheduler's last ticks
+#   tick            run one tick now (only while the scheduler is stopped)
+#   anything else   passed to briefberlin-editorial, e.g. triage-status, coverage, dispatch-status
+set -eu
+if [ "$(id -u)" = 0 ]; then
+  exec setpriv --reuid=1000 --regid=1000 --init-groups -- "$0" "$@"
+fi
+ENV_FILE=/opt/openclaw/work/discovery/env.sh
+[ -f "$ENV_FILE" ] || { echo "discovery is not set up in this container (BB_DISCOVERY=1?)"; exit 2; }
+. "$ENV_FILE"
+cd "$BB_REPO"
+case "${1:-report}" in
+  report) exec uv run --frozen briefberlin-discovery-loop --report ;;
+  log)    exec tail -n "${2:-40}" /opt/openclaw/work/logs/discovery.log ;;
+  tick)   exec uv run --frozen briefberlin-discovery-loop --once ;;
+  *)      exec uv run --frozen briefberlin-editorial "$@" ;;
+esac

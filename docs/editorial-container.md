@@ -1,0 +1,80 @@
+# Automatic discovery in one container
+
+The discovery pipeline (collect sources, score reports, dispatch) can run inside the same
+image as the Telegram bot (`openclaw/deploy/`). It is off unless `BB_DISCOVERY=1`, so the
+bot deployment on Fly is not affected. This replaces the systemd units of
+[the host handover](editorial-discovery-handover.md) for a container host.
+
+## What runs
+
+| Part | Host installation | In the container |
+|---|---|---|
+| Collect sources every 5 minutes | `briefberlin-poll.timer` | `briefberlin-discovery-loop` |
+| Dispatch every 5 minutes, and at once after a decision | `briefberlin-dispatch.timer`, `.path` | `briefberlin-discovery-loop` |
+| Door for the scoring agent (`claim`, `decide`) | `briefberlin-discovery.socket` | a Unix socket served by the loop |
+| Start the scoring agent | OpenClaw cron, every 5 minutes | the loop, only when reports wait |
+
+One process (`scripts/editorial/container_loop.py`) does all four. A tick collects until
+nothing is due, starts the scoring agent while unscored reports remain and a run still
+makes progress, then dispatches. No model is called when nothing is new.
+
+The schedule is stored per source in SQLite on the volume, and ticks follow the wall
+clock. A machine that was off or asleep runs a tick as soon as it is back and collects
+every source that became due meanwhile.
+
+The scoring agent is a second OpenClaw agent, `briefberlin-discovery`, with its own
+workspace and no chat binding. Its skill files keep their fixed paths through two links in
+the image: `/workspace` and `/opt/briefberlin-socket`.
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `BB_DISCOVERY` | `0` | `1` starts the scheduler |
+| `BB_DISCOVERY_DISPATCH` | `1` | `0` collects and scores only: nothing is dispatched |
+| `BB_DISCOVERY_SCORING` | `1` | `0` never starts the scoring agent |
+| `BB_TRIAGE_MODEL` | `OPENCLAW_MODEL` | model of the scoring agent, no fallbacks |
+| `BB_DISCOVERY_TICK_SECONDS` | `300` | time between ticks |
+| `BB_DISCOVERY_AGENT_RUNS` | `4` | most scoring runs in one tick (three reports each) |
+| `BB_CODE_REMOTE`, `BB_CODE_REF` | unset | run code from another git remote and ref (trials) |
+
+Dispatch starts in observe mode (`dispatch-mode`), which decides and sends review cards
+but never reserves, generates or pushes a story.
+
+## Trial on a laptop
+
+```sh
+BB_HOST_GIT_DIR=/path/to/briefberlin/.git \
+  docker compose -f openclaw/deploy/docker-compose.discovery.yml up -d --build
+```
+
+- Put keys in `openclaw/deploy/discovery.env` (ignored by git): `ANTHROPIC_API_KEY`,
+  optionally `OPENAI_API_KEY`, and `TELEGRAM_BOT_TOKEN` plus `BB_TELEGRAM_CHAT_ID` of a
+  **separate test bot**. One token cannot serve two running bots.
+- Give it no `BB_GIT_SSH_KEY_B64`. The clone is then read-only and nothing can reach the
+  live site.
+- The compose file mounts the host checkout's `.git` read-only and runs the branch named by
+  `BB_CODE_REF`, because the discovery code is not on `main` yet. Commit before restarting:
+  the container only sees committed code.
+- The published archive is read from `origin/main` on GitHub and the live sitemap.
+
+Look at what it found:
+
+```sh
+docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl report
+docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl log
+docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl triage-status
+```
+
+## Not in the container yet
+
+- **Review card buttons.** Cards are sent, but a tap is not processed: the authenticated
+  Telegram ingress (`briefberlin-telegram-ingress`) expects a webhook in front of OpenClaw.
+- **Publishing.** The publisher pushes to `origin main` and then verifies the live site.
+  A local preview needs a sandbox remote and a preview verifier. Keep dispatch in observe
+  mode until then.
+- **Separation.** On a host the scoring agent is sandboxed and reaches only the socket. In
+  one container it runs as the same user as the database. Tighten this before a
+  production deployment (a second container sharing only the socket directory).
+- **Manual and automatic work side by side.** Articles published by hand through the bot
+  reach the dispatcher only through the archive refresh from `origin/main`.

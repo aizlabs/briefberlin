@@ -15,6 +15,7 @@ ENV/
 # Environment variables
 .env
 openclaw/deploy/bot.env
+openclaw/deploy/discovery.env
 openclaw/deploy/bot-deploy-key.pub
 
 # IDE

@@ -1,0 +1,31 @@
+# Trial of automatic discovery on one machine (a laptop that is sometimes off is fine).
+# Same image as the bot, with the scheduler switched on and its own volume.
+#
+#   BB_HOST_GIT_DIR=/path/to/briefberlin/.git \
+#     docker compose -f openclaw/deploy/docker-compose.discovery.yml up -d --build
+#
+# Keys come from discovery.env beside this file (ignored by git): use a separate test
+# Telegram bot, and no BB_GIT_SSH_KEY_B64, so nothing here can reach the live site.
+# See docs/editorial-container.md.
+name: briefberlin-discovery
+services:
+  discovery:
+    build: .
+    image: briefberlin-discovery
+    restart: unless-stopped
+    env_file:
+      - path: discovery.env
+        required: false
+    environment:
+      BB_DISCOVERY: "1"
+      # 0: collect and score only. 1: also dispatch (review cards; observe mode by default).
+      BB_DISCOVERY_DISPATCH: ${BB_DISCOVERY_DISPATCH:-0}
+      # The discovery code is not on main yet: run it from this checkout's branch.
+      BB_CODE_REMOTE: /upstream
+      BB_CODE_REF: ${BB_CODE_REF:-editorial-discovery-rebase}
+    volumes:
+      - discovery-data:/opt/openclaw
+      - ${BB_HOST_GIT_DIR:-../../.git}:/upstream:ro
+
+volumes:
+  discovery-data:

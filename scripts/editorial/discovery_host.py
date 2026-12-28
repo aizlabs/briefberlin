@@ -102,17 +102,25 @@ def handle(conn, request):
     raise ValueError("unsupported triage operation")
 
 
+def respond(raw):
+    """One framed request in, one reply out. Shared by the socket unit and the container loop."""
+    try:
+        if not raw.endswith(b"\n") or len(raw) > MAX_REQUEST:
+            raise ValueError("invalid request framing or size")
+        with closing(connect()) as conn:
+            return {"ok": True, "result": handle(conn, json.loads(raw))}
+    except (OSError, ValueError, KeyError, RecursionError, sqlite3.Error) as exc:
+        return {"ok": False, "error": str(exc)[:500]}
+
+
 def rpc():
     os.umask(0o077)
     try:
         raw = sys.stdin.buffer.readline(MAX_REQUEST + 1)
-        if not raw.endswith(b"\n") or len(raw) > MAX_REQUEST:
-            raise ValueError("invalid request framing or size")
-        with closing(connect()) as conn:
-            reply = {"ok": True, "result": handle(conn, json.loads(raw))}
-    except (OSError, ValueError, KeyError, RecursionError, sqlite3.Error) as exc:
-        reply = {"ok": False, "error": str(exc)[:500]}
-    print(json.dumps(reply))
+    except OSError as exc:
+        print(json.dumps({"ok": False, "error": str(exc)[:500]}))
+        return
+    print(json.dumps(respond(raw)))
 
 
 def main():

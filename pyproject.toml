@@ -36,6 +36,7 @@ dev = [
 [project.scripts]
 briefberlin-discovery = "scripts.editorial.discovery_host:main"
 briefberlin-discovery-rpc = "scripts.editorial.discovery_host:rpc"
+briefberlin-discovery-loop = "scripts.editorial.container_loop:main"
 briefberlin-review-ingress = "scripts.editorial.review_telegram:ingress"
 briefberlin-review-send = "scripts.editorial.review_telegram:main"
 briefberlin-editorial-backup = "scripts.editorial.backup:main"

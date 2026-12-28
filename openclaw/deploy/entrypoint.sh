@@ -10,6 +10,10 @@
 #   BB_GIT_SSH_KEY_B64                           base64 deploy key with write access
 #   BB_GIT_NAME, BB_GIT_EMAIL                    commit author
 #   BB_IDLE_STOP_MINUTES                         stop the gateway after this long idle (unset: never)
+#   BB_CODE_REMOTE, BB_CODE_REF                  run the code of this git remote and ref instead of
+#                                                origin main (trials of an unmerged branch)
+#   BB_DISCOVERY=1                               also run automatic discovery in this container:
+#                                                see docs/editorial-container.md for its settings
 #   OPENAI_API_KEY, ANTHROPIC_API_KEY, ELEVENLABS_API_KEY,
 #   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY     written to the repo .env for the pipeline
 set -eu
@@ -56,10 +60,22 @@ if [ ! -d "$REPO/.git" ]; then
   git clone -q "$REMOTE" "$REPO" || log "ERROR: clone failed"
 else
   git -C "$REPO" remote set-url origin "$REMOTE"
+fi
+if [ -d "$REPO/.git" ]; then
   if [ -f "$WORK/.bb-pending" ]; then
     log "an article is waiting for publish or discard: not updating the repo"
   elif [ -n "$(git -C "$REPO" status --porcelain)" ]; then
     log "WARNING: repo has uncommitted changes: not updating it"
+  elif [ -n "${BB_CODE_REF:-}" ]; then
+    # A trial runs another ref. origin stays the published repo: the archive is read from it.
+    case "${BB_CODE_REMOTE:-}" in /*) git config --global --replace-all safe.directory "$BB_CODE_REMOTE" ;; esac
+    git -C "$REPO" remote remove code 2>/dev/null || true
+    git -C "$REPO" remote add code "${BB_CODE_REMOTE:-$REMOTE}"
+    if git -C "$REPO" fetch -q code "$BB_CODE_REF" && git -C "$REPO" checkout -q -B trial FETCH_HEAD; then
+      log "running code from $BB_CODE_REF ($(git -C "$REPO" rev-parse --short HEAD))"
+    else
+      log "ERROR: could not check out $BB_CODE_REF"
+    fi
   else
     git -C "$REPO" pull -q --ff-only origin main || log "WARNING: could not update the repo"
   fi
@@ -83,6 +99,7 @@ if [ -d "$REPO/.git" ]; then
 fi
 
 # --- Telegram target and OpenClaw config ------------------------------------
+export BB_TRIAGE_MODEL=${BB_TRIAGE_MODEL:-${OPENCLAW_MODEL:-anthropic/claude-sonnet-5-5}}
 if [ -n "${BB_TELEGRAM_CHAT_ID:-}" ]; then
   printf '%s\n' "$BB_TELEGRAM_CHAT_ID" > "$WORK/.bb-telegram-target"
 fi
@@ -90,6 +107,49 @@ fi
 mkdir -p "$HOME/.openclaw/workspace"
 cp "$LIB/workspace-AGENTS.md" "$HOME/.openclaw/workspace/AGENTS.md"
 python3 "$LIB/render_config.py" "$LIB/openclaw.template.json" "$HOME/.openclaw/openclaw.json"
+
+# --- Automatic discovery (off unless BB_DISCOVERY=1) ----------------------------
+# One scheduler process collects the sources, starts the scoring agent when reports wait,
+# and dispatches. Its state is SQLite on the volume, so a machine that was off catches up.
+if [ "${BB_DISCOVERY:-0}" = 1 ] && [ ! -f "$REPO/scripts/editorial/container_loop.py" ]; then
+  log "ERROR: BB_DISCOVERY=1 but this checkout has no discovery code (set BB_CODE_REF?)"
+elif [ "${BB_DISCOVERY:-0}" = 1 ]; then
+  [ -z "${BB_IDLE_STOP_MINUTES:-}" ] || log "WARNING: idle stop is on: discovery only runs while the machine is up"
+  DISC=$WORK/discovery
+  AGENT_WS=$HOME/.openclaw/workspace-discovery
+  SUITE=$AGENT_WS/skills/briefberlin-suite
+  mkdir -p "$DISC/state" "$DISC/socket" "$AGENT_WS/decisions" "$SUITE"
+  for skill in briefberlin-discovery briefberlin-triage; do
+    rm -rf "${SUITE:?}/$skill"
+    cp -R "$REPO/openclaw/skills/$skill" "$SUITE/$skill"
+  done
+  chmod 755 "$SUITE/briefberlin-discovery/scripts/bb-discovery"
+  cp "$LIB/workspace-discovery-AGENTS.md" "$AGENT_WS/AGENTS.md"
+  export BRIEFBERLIN_EDITORIAL_DB=$DISC/state/editorial.sqlite3
+  export BRIEFBERLIN_EDITORIAL_POLICY=$DISC/policy.yaml
+  export BRIEFBERLIN_REVIEW_KEY_FILE=$DISC/review.key
+  export BB_DISCOVERY_SOCKET=$DISC/socket/discovery.sock
+  export BB_REPO=$REPO
+  export BB_TELEGRAM_ACCOUNT=default
+  export BB_TELEGRAM_TARGET=$WORK/.bb-telegram-target
+  export BB_TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+  # A manually pasted article waiting in this container is not the old host's legacy state.
+  export BB_STATE=$DISC/no-legacy-pointer
+  # The same settings for `discovery-ctl` (docker exec). No secrets in this file.
+  for name in BRIEFBERLIN_EDITORIAL_DB BRIEFBERLIN_EDITORIAL_POLICY BRIEFBERLIN_REVIEW_KEY_FILE \
+              BB_DISCOVERY_SOCKET BB_REPO BB_TELEGRAM_ACCOUNT BB_TELEGRAM_TARGET BB_STATE BB_TRIAGE_MODEL; do
+    printf 'export %s=%q\n' "$name" "${!name}"
+  done > "$DISC/env.sh"
+  (
+    # `uv run` waits for the environment that the sync above is still building.
+    cd "$REPO"
+    while :; do
+      uv run --frozen briefberlin-discovery-loop >> "$WORK/logs/discovery.log" 2>&1 || true
+      sleep 30
+    done
+  ) &
+  log "discovery scheduler started (dispatch=${BB_DISCOVERY_DISPATCH:-1}, log: $WORK/logs/discovery.log)"
+fi
 
 log "starting OpenClaw"
 cd /app

@@ -14,6 +14,10 @@ import os
 import sys
 import tempfile
 
+DISCOVERY_AGENT = "briefberlin-discovery"
+MAIN_WORKSPACE = "/opt/openclaw/.openclaw/workspace"
+DISCOVERY_WORKSPACE = "/opt/openclaw/.openclaw/workspace-discovery"
+
 
 def render(template: dict, env: dict[str, str]) -> dict:
     config = json.loads(json.dumps(template))
@@ -22,6 +26,23 @@ def render(template: dict, env: dict[str, str]) -> dict:
     if get("OPENCLAW_MODEL"):
         config["agents"]["defaults"]["model"]["primary"] = get("OPENCLAW_MODEL")
     config["gateway"]["bind"] = get("BB_GATEWAY_BIND") or "loopback"
+
+    if get("BB_DISCOVERY") == "1":
+        # A second agent that only scores collected reports. It has no channel binding: the
+        # scheduler starts its runs, and the chat stays with the main agent.
+        agents = config["agents"]
+        agents.setdefault("defaults", {})["systemAgent"] = {"agentId": "main"}
+        agents["entries"] = {
+            # Naming entries moves an unnamed main agent to workspace-main. Keep the folder the
+            # entrypoint and the bb skill installer write to.
+            "main": {"workspace": MAIN_WORKSPACE},
+            DISCOVERY_AGENT: {
+                "workspace": DISCOVERY_WORKSPACE,
+                "model": {"primary": get("BB_TRIAGE_MODEL") or agents["defaults"]["model"]["primary"],
+                          "fallbacks": []},
+                "tools": {"allow": ["exec", "read", "write"]},
+            },
+        }
 
     token, chat = get("TELEGRAM_BOT_TOKEN"), get("BB_TELEGRAM_CHAT_ID")
     if not (token and chat):
