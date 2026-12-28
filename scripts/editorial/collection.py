@@ -152,6 +152,10 @@ def save_item(conn: sqlite3.Connection, ep: Endpoint, item: Item, sources: list,
           date, item.date or None, now, eligible)).rowcount
     revision_id = conn.execute("SELECT id FROM report_revisions WHERE report_id=? AND content_hash=?",
                                (report_id, content_hash)).fetchone()[0]
+    if not inserted and eligible:
+        # Another endpoint's baseline may have stored this revision as historical first. A fresh
+        # sighting through an endpoint that is past its own baseline still makes it a candidate.
+        conn.execute("UPDATE report_revisions SET eligible=1 WHERE id=? AND eligible=0", (revision_id,))
     if inserted and changed_notice:
         conn.execute("INSERT INTO notice_changes VALUES(?)", (revision_id,))
     conn.executemany("""

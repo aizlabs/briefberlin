@@ -109,9 +109,8 @@ def parse_source(raw: Any) -> Source:
 
         try:
             soupsieve.compile(selector)
-        except ValueError as exc:
-            raise ValueError(f"{source_id}: invalid CSS selector") from exc
-        except SyntaxError as exc:
+        # soupsieve 4 raises its own SelectorSyntaxError, which no longer derives from SyntaxError.
+        except (ValueError, SyntaxError, soupsieve.SelectorSyntaxError) as exc:
             raise ValueError(f"{source_id}: invalid CSS selector") from exc
     pattern = required_text(options, "link_pattern") if "link_pattern" in options else None
     if pattern:

@@ -148,7 +148,19 @@ def test_live_observations_corrections_and_followups(conn):
                         (story,)).fetchone()[0] == 2
 
 
-@pytest.mark.parametrize("state", ["generating", "deploying", "declined", "expired", "skipped", "held"])
+@pytest.mark.parametrize("state", ["expired", "skipped"])
+def test_material_report_revises_expired_or_skipped_model_disposition(conn, state):
+    story = new_story(conn)
+    conn.execute("UPDATE stories SET status=? WHERE id=?", (state, story))
+    ingest(conn, 2)
+    p = claim(conn)
+    submit(conn, p, event(p, relationship="same", candidate_id=story, score=10))
+    row = conn.execute("SELECT status,model_score,evidence_version,needs_review FROM stories WHERE id=?",
+                       (story,)).fetchone()
+    assert tuple(row) == ("pending", 10, 2, 0)
+
+
+@pytest.mark.parametrize("state", ["generating", "deploying", "declined", "held"])
 def test_frozen_content_and_explicit_dispositions_survive_material_reports(conn, state):
     story = new_story(conn)
     conn.execute("UPDATE stories SET status=? WHERE id=?", (state, story))

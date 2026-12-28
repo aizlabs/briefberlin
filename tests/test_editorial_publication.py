@@ -385,7 +385,7 @@ def test_installed_client_uses_only_scoped_socket(tmp_path, monkeypatch):
     import tempfile
     from threading import Thread
 
-    client = Path(__file__).resolve().parents[1] / "openclaw/skills/briefberlin/scripts/bb"
+    client = Path(__file__).resolve().parents[1] / "openclaw/skills/briefberlin-publisher/scripts/bb-manual"
     monkeypatch.setenv("BRIEFBERLIN_EDITORIAL_DB", str(tmp_path / "host.db"))
     monkeypatch.setenv("BB_INBOX", str(tmp_path / "inbox"))
     inbox = tmp_path / "inbox"
