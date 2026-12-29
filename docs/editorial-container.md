@@ -37,6 +37,7 @@ the image: `/workspace` and `/opt/briefberlin-socket`.
 | `BB_DISCOVERY_TICK_SECONDS` | `300` | time between ticks |
 | `BB_DISCOVERY_AGENT_RUNS` | `4` | most scoring runs in one tick (three reports each) |
 | `BB_DISCOVERY_LOOKBACK_HOURS` | `0` (trial compose: `48`) | on a source's first successful check, also take reports from this many hours before; `0` counts only later ones as news |
+| `BB_DISCOVERY_SCORE_LIMIT` | `0` (trial compose: `12`) | most reports ever sent to the scoring model, picked at random from those waiting; `0` is no cap. Raise it to score more |
 | `BB_CODE_REMOTE`, `BB_CODE_REF` | unset | run code from another git remote and ref (trials) |
 
 Dispatch starts in observe mode (`dispatch-mode`), which decides and sends review cards

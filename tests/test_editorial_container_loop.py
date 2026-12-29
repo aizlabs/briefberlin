@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.editorial import container_loop, dispatch, review_telegram
+from scripts.editorial import container_loop, dispatch, review_telegram, triage
 from scripts.editorial.archive import set_setting
 from scripts.editorial.db import connect
 from tests.test_editorial_triage import ingest
@@ -184,3 +184,20 @@ def test_bot_config_gains_a_scoring_agent_only_when_discovery_is_on():
     assert config["agents"]["defaults"]["systemAgent"] == {"agentId": "main"}
     assert config["agents"]["entries"]["main"] == {"workspace": "/opt/openclaw/.openclaw/workspace"}
     assert [b["agentId"] for b in config["bindings"]] == ["main"]
+
+
+def test_score_limit_caps_reports_sent_to_the_model(db):
+    for number in range(1, 6):
+        ingest(db, number)
+    assert container_loop.waiting(db) == 5
+    set_setting(db, "score_limit", 2)
+    assert container_loop.waiting(db) == 2
+    for _ in range(4):
+        if triage.claim(db, owner="test")["state"] != "claimed":
+            break
+        db.execute("UPDATE triage_cases SET state='done'")
+        db.execute("UPDATE triage_leases SET state='done'")
+    assert db.execute("SELECT count(*) FROM triage_cases").fetchone()[0] == 2
+    assert container_loop.waiting(db) == 0 and triage.claim(db, owner="test") == {"state": "empty"}
+    set_setting(db, "score_limit", 3)
+    assert container_loop.waiting(db) == 1

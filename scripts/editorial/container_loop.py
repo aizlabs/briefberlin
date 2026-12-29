@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 from . import discovery_host, dispatch, publication_host, review, triage
-from .archive import setting, sync_archive
+from .archive import set_setting, setting, sync_archive
 from .db import ROOT, connect
 from .inventory import DEFAULT_REGISTRY
 from .registry import sync_registry
@@ -61,6 +61,10 @@ class Settings:
             raise ValueError("agent runs must be 0..20 and its timeout 60..7200 seconds")
         if not 0 <= self.lookback_hours <= 48:
             raise ValueError("lookback must be 0..48 hours")
+        # Most reports ever sent to the scoring model, chosen at random. 0: no cap.
+        self.score_limit = int(env.get("BB_DISCOVERY_SCORE_LIMIT", "0"))
+        if not 0 <= self.score_limit <= 100000:
+            raise ValueError("score limit must be 0..100000")
 
 
 # --- one-time and per-boot preparation -------------------------------------------------
@@ -240,7 +244,10 @@ def serve(path):
 def try_prepare(conn, settings):
     """Needs the network (fetch, sitemap). Until it succeeds, every tick tries again."""
     try:
-        log("prepared", dispatch=settings.dispatch, scoring=settings.scoring, **prepare(conn))
+        set_setting(conn, "score_limit", settings.score_limit)
+        conn.commit()
+        log("prepared", dispatch=settings.dispatch, scoring=settings.scoring,
+            score_limit=settings.score_limit, **prepare(conn))
         return True
     except ERRORS as exc:
         log("prepare-failed", error=f"{type(exc).__name__}: {str(exc)[:300]}")

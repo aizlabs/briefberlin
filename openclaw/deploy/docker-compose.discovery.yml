@@ -23,6 +23,8 @@ services:
       BB_DISCOVERY_DISPATCH: ${BB_DISCOVERY_DISPATCH:-0}
       # On a source's first successful check, also take reports from this many hours before.
       BB_DISCOVERY_LOOKBACK_HOURS: ${BB_DISCOVERY_LOOKBACK_HOURS:-48}
+      # Most reports ever sent to the scoring model in this trial, chosen at random. 0: no cap.
+      BB_DISCOVERY_SCORE_LIMIT: ${BB_DISCOVERY_SCORE_LIMIT:-12}
       # The discovery code is not on main yet: run it from this checkout's branch.
       BB_CODE_REMOTE: /upstream
       BB_CODE_REF: ${BB_CODE_REF:-editorial-discovery-rebase}

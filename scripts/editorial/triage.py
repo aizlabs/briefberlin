@@ -158,6 +158,22 @@ def copy_syndicated(conn: sqlite3.Connection, revision: int, now: int) -> dict |
     return {"state": "syndicated", "revision_id": revision, "original_revision": prior, "stories": stories}
 
 
+def score_budget(conn: sqlite3.Connection) -> int | None:
+    """How many more new reports may be scored under the `score_limit` setting; None: no cap."""
+    limit = int(setting(conn, "score_limit") or 0)
+    if limit <= 0:
+        return None
+    return max(0, limit - conn.execute("SELECT count(*) FROM triage_cases").fetchone()[0])
+
+
+def unprocessed(conn: sqlite3.Connection) -> int:
+    opened, new = conn.execute("""SELECT coalesce(sum(c.state='open'),0), coalesce(sum(c.state IS NULL),0)
+        FROM editorial_inputs i LEFT JOIN triage_cases c USING(revision_id) WHERE i.eligible=1
+        AND (c.state IS NULL OR c.state='open')""").fetchone()
+    budget = score_budget(conn)
+    return opened + (new if budget is None else min(new, budget))
+
+
 def claim(conn: sqlite3.Connection, *, owner: str, lease_seconds: int = 600,
           now: int | None = None, held_revision: int | None = None,
           compare: str | None = None, held_story: str | None = None) -> dict:
@@ -191,10 +207,17 @@ def claim(conn: sqlite3.Connection, *, owner: str, lease_seconds: int = 600,
             if not row:
                 raise ValueError("held revision required")
         else:
-            row = conn.execute("""SELECT i.revision_id FROM editorial_inputs i
+            budget = score_budget(conn)
+            if budget is None:
+                order = "i.observed_at,i.revision_id"
+            else:
+                # Under a cap, finish cases already begun, then take the rest in random order
+                # so the few that are scored are spread over sources and times.
+                order = "(c.state IS NULL),random()"
+            row = conn.execute(f"""SELECT i.revision_id FROM editorial_inputs i
                 LEFT JOIN triage_cases c USING(revision_id) WHERE i.eligible=1
-                AND (c.state IS NULL OR c.state='open')
-                ORDER BY i.observed_at,i.revision_id LIMIT 1""").fetchone()
+                AND (c.state='open' OR (c.state IS NULL AND ?))
+                ORDER BY {order} LIMIT 1""", (budget is None or budget > 0,)).fetchone()
         if not row:
             return {"state": "empty"}
         revision = row[0]
@@ -439,8 +462,8 @@ def status(conn: sqlite3.Connection) -> dict:
     return {
         "archive_ready": setting(conn, "archive_ready") == "1",
         "fallback_epoch": setting(conn, "fallback_epoch"),
-        "unprocessed": conn.execute("""SELECT count(*) FROM editorial_inputs i LEFT JOIN triage_cases c
-            USING(revision_id) WHERE i.eligible=1 AND (c.state IS NULL OR c.state='open')""").fetchone()[0],
+        "unprocessed": unprocessed(conn),
+        "score_budget": score_budget(conn),
         "held_cases": [dict(r) for r in conn.execute("""SELECT revision_id,reason,invalid_count
             FROM triage_cases WHERE state='held' ORDER BY revision_id""")],
         "evidence_holds": [dict(r) for r in conn.execute("SELECT * FROM evidence_holds ORDER BY story_id")],
