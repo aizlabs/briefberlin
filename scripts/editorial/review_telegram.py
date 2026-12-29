@@ -176,6 +176,25 @@ def receive(conn, update, account, *, policy=None, now=None):
     return review.signed_action(conn, envelope, policy=policy, now=now)
 
 
+def answer(conn, update, account):
+    """Apply one button press and word the reply for the editor."""
+    try:
+        result = receive(conn, update, account)
+    except (ValueError, TypeError, AttributeError):
+        return "This control is unavailable for this message or editor."
+    state = result["state"]
+    if state == "approved":
+        from .discovery_host import wake
+        wake(conn)
+    if state == "pending":
+        return f'Score {result["rating"]} recorded. Approval is still required.'
+    if state == "stale":
+        return f'Card is {result["request_state"]}. Request a new manual preview if needed.'
+    if state == "retry":
+        return "The dispatcher is busy. Tap again after reconciliation."
+    return f'{result["mode"].capitalize()} decision recorded: {state}.'
+
+
 def ingress():
     """Invoked only by the authenticated ingress process; stdin is never a model capability."""
     raw = sys.stdin.buffer.read(256001)
@@ -183,23 +202,51 @@ def ingress():
         raise ValueError("oversized Telegram update")
     with closing(connect()) as conn:
         try:
-            result = receive(conn, json.loads(raw), os.environ["BB_TELEGRAM_ACCOUNT"])
-        except (ValueError, TypeError, AttributeError):
+            update = json.loads(raw)
+        except ValueError:
             print("This control is unavailable for this message or editor.")
             return
-        state = result["state"]
-        if state == "approved":
-            from .discovery_host import wake
-            wake(conn)
-        if state == "pending":
-            message = f'Score {result["rating"]} recorded. Approval is still required.'
-        elif state == "stale":
-            message = f'Card is {result["request_state"]}. Request a new manual preview if needed.'
-        elif state == "retry":
-            message = "The dispatcher is busy. Tap again after reconciliation."
-        else:
-            message = f'{result["mode"].capitalize()} decision recorded: {state}.'
-        print(message)
+        print(answer(conn, update, os.environ["BB_TELEGRAM_ACCOUNT"]))
+
+
+def api(method, body, *, timeout=20):
+    """One Bot API call. Returns the result, or raises OSError with Telegram's own description."""
+    token = os.environ["BB_TELEGRAM_BOT_TOKEN"]
+    try:
+        response = requests.post(f"https://api.telegram.org/bot{token}/{method}", json=body,
+                                 timeout=(4, timeout), allow_redirects=False)
+        result = response.json()
+    except (requests.RequestException, ValueError) as exc:
+        raise OSError(f"Telegram {method}: {type(exc).__name__}") from None
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        raise OSError(f"Telegram {method}: {str(result.get('description', 'failed'))[:200]}")
+    return result["result"]
+
+
+def poll_controls(conn, offset, account, *, call=api, wait=25):
+    """Long-poll for button presses, apply each and tell the editor. Returns the next offset.
+
+    For a host without a public address. Only one reader may poll a bot, so the same bot
+    cannot also serve a chat agent that polls.
+    """
+    updates = call("getUpdates", {"offset": offset, "timeout": wait, "allowed_updates": ["callback_query"]},
+                   timeout=wait + 10)
+    for update in updates:
+        offset = max(offset, update["update_id"] + 1)
+        query = update.get("callback_query") or {}
+        if not str(query.get("data", "")).startswith(PREFIX):
+            continue
+        text = answer(conn, update, account)
+        message = query.get("message") or {}
+        for method, body in (("answerCallbackQuery", {"callback_query_id": query.get("id"), "text": text[:200]}),
+                             ("sendMessage", {"chat_id": (message.get("chat") or {}).get("id"), "text": text,
+                                              "reply_parameters": {"message_id": message.get("message_id"),
+                                                                   "allow_sending_without_reply": True}})):
+            try:
+                call(method, body)
+            except OSError:
+                pass  # the decision is recorded; only its acknowledgement was lost
+    return offset
 
 
 def main():

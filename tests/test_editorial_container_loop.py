@@ -94,7 +94,7 @@ def test_tick_keeps_going_after_a_failed_step(db, monkeypatch):
     def broken(conn):
         raise OSError("network down")
 
-    monkeypatch.setattr(container_loop, "dispatch_once", lambda conn: {"state": "idle"})
+    monkeypatch.setattr(container_loop, "dispatch_once", lambda conn, cfg: {"state": "idle"})
     report = container_loop.tick(db, settings(), agent=lambda cfg: 0, poll=broken)
     assert report["poll"] == {"error": "OSError: network down"}
     assert report["score"]["runs"] == 0 and report["dispatch"] == {"state": "idle"}
@@ -201,3 +201,49 @@ def test_score_limit_caps_reports_sent_to_the_model(db):
     assert container_loop.waiting(db) == 0 and triage.claim(db, owner="test") == {"state": "empty"}
     set_setting(db, "score_limit", 3)
     assert container_loop.waiting(db) == 1
+
+
+def test_button_presses_are_applied_acknowledged_and_skipped_past(db, monkeypatch):
+    calls, seen = [], []
+    updates = [{"update_id": 7, "callback_query": {"id": "q1", "data": "bb-review:" + "a" * 32,
+                                                   "message": {"message_id": 5, "chat": {"id": 42}}}},
+               {"update_id": 8, "callback_query": {"id": "q2", "data": "other"}}]
+
+    def call(method, body, **_):
+        calls.append((method, body))
+        if method == "sendMessage":
+            raise OSError("lost acknowledgement")
+        return updates if method == "getUpdates" else True
+
+    monkeypatch.setattr(review_telegram, "answer", lambda conn, update, account: seen.append(account) or "ok")
+    assert review_telegram.poll_controls(db, 0, "default", call=call) == 9
+    assert seen == ["default"]
+    assert [m for m, _ in calls] == ["getUpdates", "answerCallbackQuery", "sendMessage"]
+    assert calls[0][1]["allowed_updates"] == ["callback_query"] and calls[1][1]["callback_query_id"] == "q1"
+    # An unknown or foreign control never reaches the database as a decision.
+    monkeypatch.undo()
+    assert review_telegram.answer(db, updates[0], "default").startswith("This control is unavailable")
+
+
+def test_observation_cards_are_delivered_only_when_the_loop_owns_the_bot(db, monkeypatch):
+    sent = []
+    cycle = {"state": "review", "card": {"request_id": "r1", "mode": "observe"}}
+    monkeypatch.setattr(container_loop.discovery_host, "dispatch_cycle", lambda conn: dict(cycle))
+    monkeypatch.setattr(review_telegram, "send_pending",
+                        lambda conn, observation=None: sent.append(observation) or {"state": "sent"})
+    assert "outbox" not in container_loop.dispatch_once(db, settings())
+    assert container_loop.dispatch_once(db, settings(BB_DISCOVERY_CARDS="1"))["outbox"] == {"state": "sent"}
+    cycle["card"]["mode"] = "live"  # a live card is delivered by the dispatch cycle itself
+    assert "outbox" not in container_loop.dispatch_once(db, settings(BB_DISCOVERY_CARDS="1"))
+    assert sent == ["r1"]
+
+
+def test_card_mode_keeps_the_chat_agent_off_the_bot():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("render_config", "openclaw/deploy/render_config.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    template = json.loads(Path("openclaw/deploy/openclaw.template.json").read_text())
+    env = {"TELEGRAM_BOT_TOKEN": "1:x", "BB_TELEGRAM_CHAT_ID": "42", "BB_DISCOVERY": "1"}
+    assert "channels" in module.render(json.loads(json.dumps(template)), env)
+    assert "channels" not in module.render(json.loads(json.dumps(template)), {**env, "BB_DISCOVERY_CARDS": "1"})

@@ -20,7 +20,10 @@ services:
     environment:
       BB_DISCOVERY: "1"
       # 0: collect and score only. 1: also dispatch (review cards; observe mode by default).
-      BB_DISCOVERY_DISPATCH: ${BB_DISCOVERY_DISPATCH:-0}
+      BB_DISCOVERY_DISPATCH: ${BB_DISCOVERY_DISPATCH:-1}
+      # 1: the scheduler owns the test bot. It delivers review cards (also in observe mode) and
+      # reads their buttons by long polling. The chat agent is then not reachable on Telegram.
+      BB_DISCOVERY_CARDS: ${BB_DISCOVERY_CARDS:-1}
       # On a source's first successful check, also take reports from this many hours before.
       BB_DISCOVERY_LOOKBACK_HOURS: ${BB_DISCOVERY_LOOKBACK_HOURS:-48}
       # Most reports ever sent to the scoring model in this trial, chosen at random. 0: no cap.

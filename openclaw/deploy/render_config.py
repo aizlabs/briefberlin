@@ -45,6 +45,13 @@ def render(template: dict, env: dict[str, str]) -> dict:
         }
 
     token, chat = get("TELEGRAM_BOT_TOKEN"), get("BB_TELEGRAM_CHAT_ID")
+    if get("BB_DISCOVERY") == "1" and get("BB_DISCOVERY_CARDS") == "1":
+        # The discovery scheduler polls this bot for review-card buttons, and a bot has one
+        # reader. The chat agent stays off Telegram here.
+        print("[bb-boot] BB_DISCOVERY_CARDS=1: the bot serves review cards only, the chat agent is off Telegram")
+        config.pop("channels", None)
+        config.pop("bindings", None)
+        return config
     if not (token and chat):
         # Without both, the bot must not come up reachable by anyone: leave Telegram out.
         print("[bb-boot] no TELEGRAM_BOT_TOKEN/BB_TELEGRAM_CHAT_ID: Telegram is off")

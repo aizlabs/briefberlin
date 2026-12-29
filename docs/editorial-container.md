@@ -38,6 +38,7 @@ the image: `/workspace` and `/opt/briefberlin-socket`.
 | `BB_DISCOVERY_AGENT_RUNS` | `4` | most scoring runs in one tick (three reports each) |
 | `BB_DISCOVERY_LOOKBACK_HOURS` | `0` (trial compose: `48`) | on a source's first successful check, also take reports from this many hours before; `0` counts only later ones as news |
 | `BB_DISCOVERY_SCORE_LIMIT` | `0` (trial compose: `12`) | most reports ever sent to the scoring model, picked at random from those waiting; `0` is no cap. Raise it to score more |
+| `BB_DISCOVERY_CARDS` | `0` (trial compose: `1`) | the scheduler owns the bot: it delivers review cards, also the ones observation mode only simulates, and reads their buttons by long polling. A bot has one reader, so the chat agent is then off Telegram. A host with a public address uses the webhook ingress instead and can serve both |
 | `BB_CODE_REMOTE`, `BB_CODE_REF` | unset | run code from another git remote and ref (trials) |
 
 Dispatch starts in observe mode (`dispatch-mode`), which decides and sends review cards
@@ -73,8 +74,10 @@ docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery di
 
 ## Not in the container yet
 
-- **Review card buttons.** Cards are sent, but a tap is not processed: the authenticated
-  Telegram ingress (`briefberlin-telegram-ingress`) expects a webhook in front of OpenClaw.
+- **Review cards and the chat agent on one bot.** With `BB_DISCOVERY_CARDS=1` the scheduler
+  polls the bot for button presses, so the chat agent is off Telegram. Serving both needs the
+  webhook ingress (`briefberlin-telegram-ingress`) in front of OpenClaw, on a host with a
+  public address.
 - **Publishing.** The publisher pushes to `origin main` and then verifies the live site.
   A local preview needs a sandbox remote and a preview verifier. Keep dispatch in observe
   mode until then.

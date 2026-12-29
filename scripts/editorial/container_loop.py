@@ -25,7 +25,7 @@ from pathlib import Path
 
 import yaml
 
-from . import discovery_host, dispatch, publication_host, review, triage
+from . import discovery_host, dispatch, publication_host, review, review_telegram, triage
 from .archive import set_setting, setting, sync_archive
 from .db import ROOT, connect
 from .inventory import DEFAULT_REGISTRY
@@ -54,6 +54,9 @@ class Settings:
         self.cli = shlex.split(env.get("BB_OPENCLAW_CLI", "node /app/openclaw.mjs"))
         self.dispatch = env.get("BB_DISCOVERY_DISPATCH", "1").strip() == "1"
         self.scoring = env.get("BB_DISCOVERY_SCORING", "1").strip() == "1"
+        # The loop itself talks to the review bot: it polls for button presses and, in
+        # observation mode, delivers the cards that mode only simulates.
+        self.cards = env.get("BB_DISCOVERY_CARDS", "0").strip() == "1"
         self.socket = Path(env.get("BB_DISCOVERY_SOCKET", "/opt/briefberlin-socket/discovery.sock"))
         if not 30 <= self.tick_seconds <= 86400 or not 1 <= self.poll_rounds <= 100:
             raise ValueError("tick must be 30..86400 seconds and poll rounds 1..100")
@@ -174,8 +177,25 @@ def score(conn, settings, agent=run_agent):
     return {"runs": runs, "waiting": before, "stalled": False}
 
 
-def dispatch_once(conn):
-    return discovery_host.dispatch_cycle(conn)
+def dispatch_once(conn, settings=None):
+    result = discovery_host.dispatch_cycle(conn)
+    card = result.get("card") or {}
+    if settings and settings.cards and result.get("state") == "review" and card.get("mode") == "observe":
+        # Observation never delivers by itself. Show the editor what a live run would send.
+        result["outbox"] = review_telegram.send_pending(conn, observation=card["request_id"])
+    return result
+
+
+def watch_buttons(stop, *, poll=review_telegram.poll_controls, pause=15):
+    """Apply button presses as they arrive. A failure waits and tries again."""
+    offset = 0
+    with closing(connect()) as conn:
+        while not stop.is_set():
+            try:
+                offset = poll(conn, offset, os.environ.get("BB_TELEGRAM_ACCOUNT", "default"))
+            except Exception as exc:  # noqa: BLE001 - this thread must outlive any single failure
+                log("buttons", error=f"{type(exc).__name__}: {str(exc)[:300]}")
+                stop.wait(pause)
 
 
 def tick(conn, settings, *, agent=run_agent, poll=None):
@@ -192,7 +212,7 @@ def tick(conn, settings, *, agent=run_agent, poll=None):
     if settings.scoring:
         steps.append(("score", lambda: score(conn, settings, agent)))
     if settings.dispatch:
-        steps.append(("dispatch", lambda: dispatch_once(conn)))
+        steps.append(("dispatch", lambda: dispatch_once(conn, settings)))
     for name, step in steps:
         try:
             report[name] = step()
@@ -267,7 +287,7 @@ def run(settings, stop, *, agent=run_agent, clock=time.time, prepared=False):
                     log("tick", **tick(conn, settings, agent=agent))
             elif settings.dispatch and wake.exists():
                 try:
-                    log("wake", dispatch=dispatch_once(conn))
+                    log("wake", dispatch=dispatch_once(conn, settings))
                 except ERRORS as exc:
                     log("wake", error=f"{type(exc).__name__}: {str(exc)[:300]}")
         stop.wait(10)
@@ -306,6 +326,8 @@ def main(argv=None):
 
         for sig in (signal.SIGTERM, signal.SIGINT):
             signal.signal(sig, lambda *_: stop.set())
+        if settings.cards and settings.dispatch:
+            threading.Thread(target=watch_buttons, args=(stop,), daemon=True, name="buttons").start()
         run(settings, stop, prepared=prepared)
         return 0
     finally:
