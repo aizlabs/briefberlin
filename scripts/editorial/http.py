@@ -95,7 +95,7 @@ class Client:
                 if time.monotonic() >= deadline:
                     raise CollectionGapError("request deadline")
                 try:
-                    with session.get(url, headers=headers, timeout=(4, 6), stream=True,
+                    with session.get(url, headers=headers, timeout=(4, 10), stream=True,
                                      allow_redirects=False) as response:
                         code = response.status_code
                         if code in (301, 302, 303, 307, 308):

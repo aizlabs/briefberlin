@@ -27,6 +27,8 @@ NAVIGATION = re.compile(r"/(?:kontakt|contact|impressum|datenschutz|privacy|news
                         r"abonnement|subscribe|sitemap)(?:[./-]|$)", re.I)
 TRACKING = {"fbclid", "gclid"}
 MAX_LINKS = 250
+# A form with more text than this wraps page content; a marked region with less is a stub.
+WRAPPER_FORM, THIN_REGION = 3000, 300
 # A feed entry with less text than this is a teaser: its own page is read instead.
 FEED_TEASER_BELOW = int(os.environ.get("BB_FEED_TEASER_BELOW", "800"))
 
@@ -130,9 +132,31 @@ def soup(response: Response) -> BeautifulSoup:
     if response.media and not any(t in response.media for t in ("html", "text/plain", "xml")):
         raise CollectionGapError("unsupported HTML media type")
     doc = BeautifulSoup(response.body, "html.parser")
+    for form in doc.select("form"):
+        # Some sites wrap the whole page in one form. Such a form is page structure, not a form.
+        if len(form.get_text(" ", strip=True)) > WRAPPER_FORM:
+            form.unwrap()
     for node in doc.select("script, style, nav, footer, header nav, form, aside, [hidden], [aria-hidden=true]"):
         node.decompose()
     return doc
+
+
+def content_region(doc: BeautifulSoup) -> Tag | None:
+    """Where a publication's text is: the fullest article, else the main region, else the page.
+
+    The first <article> of a page is often a teaser card or an empty wrapper, and some sites
+    mark no region at all. soup() has already removed navigation, footers and scripts.
+    """
+    articles = doc.select("article")
+    best = max(articles, key=lambda node: len(node.get_text(" ", strip=True)), default=None)
+    if best is not None and len(best.get_text(" ", strip=True)) >= THIN_REGION:
+        return best
+    region = doc.select_one("main, [role=main], #content")
+    if region is not None and len(region.get_text(" ", strip=True)) >= THIN_REGION:
+        return region
+    # Nothing marked, or only stubs: the whole page.
+    candidates = [node for node in (best, region, doc.body or doc) if node is not None]
+    return max(candidates, key=lambda node: len(node.get_text(" ", strip=True)), default=None)
 
 
 def record_date(record: Tag) -> str:
@@ -149,11 +173,15 @@ def listing(endpoint: Endpoint, response: Response) -> list[Link]:
         regions = doc.select(endpoint.selector)
     else:
         regions = [doc.select_one("main, [role=main], #content") or doc]
+    # Relative links resolve against <base href> when the page sets one.
+    base = BeautifulSoup(response.body, "html.parser").select_one("base[href]")
+    origin = public_url(response.url, str(base["href"])) if base else ""
+    origin = origin if origin and host(origin) == host(response.url) else response.url
     links: dict[str, Link] = {}
     for region in regions:
         anchors = [region] if region.name == "a" else region.select("a[href]")
         for anchor in anchors:
-            url = public_url(response.url, str(anchor.get("href", "")))
+            url = public_url(origin, str(anchor.get("href", "")))
             if not url or url == public_url(response.url, response.url) or host(url) != host(response.url):
                 continue
             path = urlsplit(url).path
@@ -204,7 +232,7 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
     doc = soup(response)
     notice = endpoint.adapter == "notice"
     selector = endpoint.selector if notice and endpoint.selector else "article, main, [role=main], #content"
-    root = doc.select_one(selector) if notice else (doc.select_one("article") or doc.select_one(selector))
+    root = doc.select_one(selector) if notice else content_region(doc)
     if root is None:
         raise CollectionGapError("missing publication content region")
     date_node = (doc.select_one('head meta[property="article:published_time"], head meta[itemprop=datePublished]')

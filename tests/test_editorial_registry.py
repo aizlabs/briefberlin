@@ -58,10 +58,11 @@ def test_original_inventory(conn):
         "berliner-mieterverein", "gew-berlin", "dgb-berlin-brandenburg", "csd-berlin",
     }
     urls = sorted(tuple(r) for r in conn.execute("SELECT source_id,field,url FROM source_resources"))
-    assert len(urls) == 228
-    # Sorted (original source ID, field, unmodified URL) from the November audit and additions.
+    assert len(urls) == 235
+    # Sorted (original source ID, field, unmodified URL) from the November audit and additions,
+    # with the 30 entries repaired against their live sites on 2026-12-29.
     assert hashlib.sha256(json.dumps(urls, ensure_ascii=False).encode()).hexdigest() == (
-        "c9ac4325cdf8999bf5063293ab9e51bd1ee68fef4d925883359927d97825ec53"
+        "9a57035771c5d267e748a5b5cb635cbc3be75abfc48b399885da9db96da702b5"
     )
     info = coverage(conn)
     assert info["sources"] == 159

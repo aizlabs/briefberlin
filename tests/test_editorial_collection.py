@@ -354,3 +354,31 @@ def test_thin_report_is_stored_but_never_offered_for_scoring(conn, tmp_path, mon
     collect(conn, now=NOW, lookback_hours=48, fetch=fetch)
     assert sorted(tuple(r) for r in conn.execute("SELECT length(evidence)>800,eligible FROM editorial_inputs")) == [
         (0, 0), (1, 1)]
+
+
+def page_text(html):
+    return adapters.content_region(adapters.soup(response(STORY, html))).get_text(" ", strip=True)
+
+
+def test_content_region_is_the_fullest_article_not_the_first():
+    body = "The Senate decided on new rules. " * 20
+    # A teaser card or an empty wrapper comes first on many sites.
+    assert page_text(f"<article>Teaser card</article><article class='single'><h1>T</h1>{body}</article>").startswith("T The")
+    assert page_text(f"<article></article><main><h1>T</h1>{body}</main>").startswith("T The")
+    # No marked region at all: the page itself, without navigation and footer.
+    text = page_text(f"<nav>Menu</nav><div><p>{body}</p></div><footer>Imprint</footer>")
+    assert text.startswith("The Senate") and "Menu" not in text and "Imprint" not in text
+
+
+def test_page_wrapping_form_is_kept_and_real_forms_are_dropped():
+    body = "<p>" + "A release in a page-wide form. " * 120 + "</p>"
+    assert "page-wide form" in page_text(f"<form><main><h1>T</h1>{body}</main></form>")
+    assert "Search" not in page_text(f"<main><h1>T</h1>{body}<form>Search <input></form></main>")
+
+
+def test_listing_links_resolve_against_base_href(conn, tmp_path):
+    sync_registry(conn, registry(tmp_path / "r", ("a", "listing", "/news/overview", "a")))
+    endpoint = next(iter(__import__("scripts.editorial.registry", fromlist=["due_endpoints"]).due_endpoints(conn, now=NOW)))
+    page = response(ORIGIN + "/news/overview", '<head><base href="/"></head><main><ul>'
+                    '<li>14.11.2023 <a href="details/story">Release</a></li></ul></main>')
+    assert [link.url for link in adapters.listing(endpoint, page)] == [ORIGIN + "/details/story"]

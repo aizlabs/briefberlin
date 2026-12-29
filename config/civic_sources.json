@@ -811,11 +811,12 @@
       "category": "Public operator / enterprise",
       "coverage": "Rail construction, stations and regional train service",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://www.deutschebahn.com/de/presse/presse-regional/pr-berlin-de/aktuell",
+      "monitor_url": "https://www.deutschebahn.com/de/presse/presse-regional/pr-berlin-de/aktuell/presseinformationen",
       "poll": {
         "endpoint_id": "deutsche-bahn-region-ost-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/aktuell/presseinformationen/[^/?#]+$"
       },
       "scope": "Berlin and other regions; verify jurisdiction for each report",
       "active": true,
@@ -831,7 +832,9 @@
       "poll": {
         "endpoint_id": "flughafen-berlin-brandenburg-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "selector": ".cmp-newstiles__tile:nth-of-type(-n+30)",
+        "link_pattern": "/presseportal/pressemitteilungen/20\\d\\d-\\d\\d-\\d\\d-"
       },
       "scope": "Berlin and Brandenburg",
       "active": true,
@@ -895,7 +898,8 @@
       "poll": {
         "endpoint_id": "berliner-stadtwerke-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/[^/?]+/$"
       },
       "scope": "Berlin",
       "active": true,
@@ -907,11 +911,12 @@
       "category": "Public operator / enterprise",
       "coverage": "Public parks, openings, renovation and access",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://gruen-berlin.de/presse",
+      "monitor_url": "https://gruen-berlin.de/presse/pressemitteilungen",
       "poll": {
         "endpoint_id": "grun-berlin-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/pressemitteilung/[^/?#]+"
       },
       "scope": "Berlin",
       "active": true,
@@ -926,12 +931,13 @@
       "monitor_url": "https://tegelprojekt.de/presseinformationen/",
       "poll": {
         "endpoint_id": "berlin-txl-management-gmbh-vormals-tegel-projekt-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Berlin",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://berlintxl.de/feed/"
     },
     {
       "id": "tempelhof-projekt",
@@ -955,11 +961,12 @@
       "category": "Public operator / enterprise",
       "coverage": "Municipal buildings, redevelopment and public-property projects",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://www.bim-berlin.de/presse/presse",
+      "monitor_url": "https://www.bim-berlin.de/presse/pressebereich",
       "poll": {
         "endpoint_id": "bim-berliner-immobilienmanagement-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/details/[^/?]+$"
       },
       "scope": "Berlin",
       "active": true,
@@ -971,11 +978,12 @@
       "category": "Public operator / enterprise",
       "coverage": "City-owned housing, completions, construction and tenant services",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://www.degewo.de/presse",
+      "monitor_url": "https://www.degewo.de/wir-sind-degewo/presse/pressemitteilungen",
       "poll": {
         "endpoint_id": "degewo-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/pressemitteilungen/details\\?"
       },
       "scope": "Berlin",
       "active": true,
@@ -1051,11 +1059,12 @@
       "category": "Public operator / enterprise",
       "coverage": "City-owned housing and commercial property in central Berlin",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://www.wbm.de/presse/",
+      "monitor_url": "https://www.wbm.de/presse/pressemitteilung/",
       "poll": {
         "endpoint_id": "wbm-wohnungsbaugesellschaft-berlin-mitte-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/detail/[^/]+/$"
       },
       "scope": "Berlin",
       "active": true,
@@ -1414,11 +1423,12 @@
       "category": "Public authority",
       "coverage": "Data protection decisions, annual reports and oversight",
       "channel": "Newsroom / announcements",
-      "monitor_url": "https://www.datenschutz-berlin.de/infothek-und-service/pressemitteilungen",
+      "monitor_url": "https://www.datenschutz-berlin.de/infothek/pressemitteilungen/",
       "poll": {
         "endpoint_id": "berliner-beauftragte-fur-datenschutz-und-informationsfreiheit-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/pressemitteilung/[^/?]+/$"
       },
       "scope": "Berlin",
       "active": true,
@@ -1446,12 +1456,11 @@
       "category": "Public authority",
       "coverage": "Weekly disease surveillance and public health reports",
       "channel": "Records / data",
-      "monitor_url": "https://www.berlin.de/lageso/gesundheit/infektionskrankheiten/berichte-veroeffentlichungen/wochenberichte/",
+      "monitor_url": "https://www.berlin.de/lageso/service/pressemitteilungen/",
       "poll": {
         "endpoint_id": "landesamt-fur-gesundheit-und-soziales-berlin-updates",
-        "adapter": "documents",
-        "interval_minutes": 1440,
-        "link_pattern": "\\.pdf(?:$|\\?)"
+        "adapter": "listing",
+        "interval_minutes": 1440
       },
       "scope": "Berlin",
       "active": true,
@@ -1467,7 +1476,9 @@
       "poll": {
         "endpoint_id": "verkehrsverbund-berlin-brandenburg-updates",
         "adapter": "listing",
-        "interval_minutes": 15
+        "interval_minutes": 15,
+        "selector": ".news-list-view",
+        "link_pattern": "vbb\\.de/presse/[^/?]+/?$"
       },
       "scope": "Berlin and Brandenburg",
       "active": true,
@@ -1499,7 +1510,8 @@
       "poll": {
         "endpoint_id": "berliner-bader-betriebe-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/detail/[^/?]+/$"
       },
       "scope": "Berlin",
       "active": true,
@@ -1564,7 +1576,8 @@
       "poll": {
         "endpoint_id": "deutsche-rentenversicherung-berlin-brandenburg-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/Pressemitteilungen/aktuelle_Pressemitteilungen/[^/?#]+$"
       },
       "scope": "Berlin and Brandenburg",
       "active": true,
@@ -1648,7 +1661,8 @@
       "poll": {
         "endpoint_id": "it-dienstleistungszentrum-berlin-itdz-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/aktuelles/artikel\\.\\d+\\.php"
       },
       "scope": "Berlin",
       "active": true,
@@ -1680,7 +1694,8 @@
       "poll": {
         "endpoint_id": "messe-berlin-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/pressemitteilungen/news_\\d+\\.html$"
       },
       "scope": "Berlin and other regions; verify jurisdiction for each report",
       "active": true,
@@ -1833,12 +1848,13 @@
       "monitor_url": "https://www.ihk.de/berlin/presse/presseinfo/",
       "poll": {
         "endpoint_id": "industrie-und-handelskammer-zu-berlin-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Berlin",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://www.ihk.de/blueprint/servlet/feed/2251422"
     },
     {
       "id": "bundesministerium-fur-wohnen-stadtentwicklung-und-bauwesen",
@@ -1868,7 +1884,9 @@
       "poll": {
         "endpoint_id": "sante-publique-france-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "selector": ".view-list-press",
+        "link_pattern": "/presse/[a-z0-9-]+$"
       },
       "scope": "France",
       "active": true,
@@ -1980,12 +1998,13 @@
       "monitor_url": "https://www.bundesregierung.de/breg-de/aktuelles/pressekonferenzen-und-reden",
       "poll": {
         "endpoint_id": "bundeskanzleramt-berliner-senatskanzlei-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Berlin and other regions; verify jurisdiction for each report",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://www.bundesregierung.de/service/rss/breg-de/1151244/feed.xml"
     },
     {
       "id": "staatsanwaltschaft-berlin",
@@ -2031,7 +2050,8 @@
       "poll": {
         "endpoint_id": "deutsche-bahn-db-regio-nordost-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/pressestart_zentrales_uebersicht/[^/?#]+$"
       },
       "scope": "Berlin and other regions; verify jurisdiction for each report",
       "active": true,
@@ -2046,12 +2066,13 @@
       "monitor_url": "https://www.dsc.bund.de/DE/Fachthemen/Digitales/Kurzzeitvermietung/start.html",
       "poll": {
         "endpoint_id": "bundesnetzagentur-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Germany",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://www.bundesnetzagentur.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed_Pressemitteilungen.xml?nn=693926"
     },
     {
       "id": "polizei-berlin-versammlungsbehorde",
@@ -2107,11 +2128,12 @@
       "category": "Public institution / official records",
       "coverage": "Astronomy events, public observing sessions and educational programmes",
       "channel": "Public source / records",
-      "monitor_url": "https://www.planetarium.berlin/presse",
+      "monitor_url": "https://www.planetarium.berlin/pressemitteilungen",
       "poll": {
         "endpoint_id": "stiftung-planetarium-berlin-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/(?!allgemeine-pressetexte)[a-z0-9-]+$"
       },
       "scope": "Berlin",
       "active": true,
@@ -2179,7 +2201,8 @@
       "poll": {
         "endpoint_id": "universitat-zu-koln-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/meldungen-detail/[^/?]+$"
       },
       "scope": "North Rhine-Westphalia and research beyond the region",
       "active": true,
@@ -2242,12 +2265,13 @@
       "monitor_url": "https://www.bundestag.de/dokumente/textarchiv",
       "poll": {
         "endpoint_id": "deutscher-bundestag-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Germany",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://www.bundestag.de/static/appdata/includes/rss/pressemitteilungen.rss"
     },
     {
       "id": "landgericht-berlin-i",
@@ -2275,7 +2299,8 @@
       "poll": {
         "endpoint_id": "staatsanwaltschaft-hannover-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presseinformationen/[^/]+-\\d+\\.html$"
       },
       "scope": "Lower Saxony",
       "active": true,
@@ -2291,7 +2316,8 @@
       "poll": {
         "endpoint_id": "bundesministerium-fur-gesundheit-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/presse/pressemitteilungen/[^/?#]+$"
       },
       "scope": "Germany",
       "active": true,
@@ -2319,11 +2345,12 @@
       "category": "Public institution / official records",
       "coverage": "District services, permits, planning and administrative notices",
       "channel": "Public source / records",
-      "monitor_url": "https://www.teltow-flaeming.de/was-erledige-ich-wo/presse",
+      "monitor_url": "https://www.teltow-flaeming.de/",
       "poll": {
         "endpoint_id": "landkreis-teltow-flaming-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/aktuelles-details/"
       },
       "scope": "Brandenburg",
       "active": true,
@@ -2338,12 +2365,13 @@
       "monitor_url": "https://www.bmas.de/DE/Service/Presse/Pressemitteilungen/pressemitteilungen.html",
       "poll": {
         "endpoint_id": "bundesministerium-fur-arbeit-und-soziales-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "scope": "Germany",
       "active": true,
-      "inventory": "november-audit"
+      "inventory": "november-audit",
+      "rss_url": "https://www.bmas.de/SiteGlobals/Functions/RSSFeed/DE/RSSNewsfeed/RSSNewsfeed.xml"
     },
     {
       "id": "statistisches-bundesamt-destatis",
@@ -2617,7 +2645,8 @@
       "poll": {
         "endpoint_id": "berliner-mieterverein-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/neuigkeit/[^/?]+/$"
       },
       "active": true,
       "inventory": "approved-addition"
@@ -2648,11 +2677,12 @@
       "channel": "Newsroom / announcements",
       "poll": {
         "endpoint_id": "dgb-berlin-brandenburg-updates",
-        "adapter": "listing",
+        "adapter": "feed",
         "interval_minutes": 60
       },
       "active": true,
-      "inventory": "approved-addition"
+      "inventory": "approved-addition",
+      "rss_url": "https://berlin-brandenburg.dgb.de/pressemitteilungen-rss-feed.xml"
     },
     {
       "id": "csd-berlin",
@@ -2664,7 +2694,8 @@
       "poll": {
         "endpoint_id": "csd-berlin-updates",
         "adapter": "listing",
-        "interval_minutes": 60
+        "interval_minutes": 60,
+        "link_pattern": "/aktuelles/[^/?#]+$"
       },
       "active": true,
       "inventory": "approved-addition"
