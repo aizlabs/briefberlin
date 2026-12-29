@@ -54,7 +54,8 @@ def generate(tree, story, source, log):
                              provider, "--story-id", story, "--level", "A2", "--level", "B1", str(source)],
                       log, extra=extra)
     if code:
-        raise ValueError(f"generation failed (exit {code}); see private generation log")
+        tail = " ".join(log.read_text(errors="replace")[-400:].split()) if log.exists() else ""
+        raise ValueError(f"generation failed (exit {code}): {tail}"[:800])
 
 
 def commit(tree, story, evidence):
@@ -105,7 +106,9 @@ def write(conn, root, story, version, *, policy=None, now=None):
         try:
             evidence = publication_worker.frozen(conn, {"story_id": story, "version": version})
             before = tip(ref)
-            base = before or host.fetch()
+            # The first preview starts from the code this installation runs, which may be
+            # ahead of main; later ones stack on the branch.
+            base = before or tip("HEAD")
             directory.mkdir(mode=0o700, parents=True, exist_ok=True)
             tree = directory / "checkout"
             git(host.REPO, "worktree", "add", "--detach", str(tree), base)

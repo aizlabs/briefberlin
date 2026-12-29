@@ -21,11 +21,12 @@ docker exec -u 1000 "$CONTAINER" git -C "$REPO" bundle create - "refs/heads/$BRA
   "^refs/remotes/origin/main" > "$bundle" 2> /dev/null
 git fetch --quiet "$bundle" "refs/heads/$BRANCH:refs/heads/$BRANCH"
 base=$(git merge-base main "$BRANCH")
-echo "Branch $BRANCH is now in this checkout ($(git rev-list --count "$base..$BRANCH") preview commits)."
+echo "Branch $BRANCH is now in this checkout ($(git rev-list --count "$base..$BRANCH" -- output/_posts) preview commits)."
 echo
 git log --format='%h %ad %s' --date=format:'%Y-%m-%d %H:%M' --name-only "$base..$BRANCH" -- 'output/_posts'
 if [ "${1:-}" = --show ]; then
-  git diff --name-only --diff-filter=A "$BRANCH~1" "$BRANCH" -- 'output/_posts' | while read -r path; do
+  newest=$(git rev-list -1 "$BRANCH" -- output/_posts)
+  git diff --name-only --diff-filter=A "$newest~1" "$newest" -- 'output/_posts' | while read -r path; do
     printf '\n===== %s =====\n' "$path"
     git show "$BRANCH:$path"
   done

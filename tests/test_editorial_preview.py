@@ -15,7 +15,6 @@ from tests.test_editorial_publication import db, edition, isolate_host_environme
 def desk(db, tree, monkeypatch):  # noqa: F811
     """An observing trial with one story that would be published at once."""
     monkeypatch.setattr(host, "REPO", tree)
-    monkeypatch.setattr(host, "fetch", lambda: files.git(tree, "rev-parse", "main").decode().strip())
     monkeypatch.setattr(dispatch.Policy, "load", classmethod(lambda cls: P))
     monkeypatch.setattr(preview, "notify", lambda text: True)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "unused")
@@ -54,6 +53,7 @@ def test_would_publish_story_is_committed_to_the_branch_only(desk, tree, monkeyp
     assert desk.execute("SELECT status FROM stories WHERE id='story-one'").fetchone()[0] == "previewed"
     assert dispatch.tick(desk)["state"] != "would-publish"
     assert preview.status(desk)[0]["state"] == "written"
+    assert files.git(tree, "rev-parse", "discovery-preview:output/_posts").strip()
     assert not (host.state_dir(desk) / "worker").exists() or not list((host.state_dir(desk) / "worker").iterdir())
     again = preview.write(desk, host.state_dir(desk), "story-one", 1)
     assert again["state"] == "already-written" and calls == calls[:1]
