@@ -110,8 +110,8 @@ def child_environment():
             "PYTHONDONTWRITEBYTECODE": "1"}
 
 
-def child(tree, args, log, *, heartbeat=None, limit=1800):
-    env = child_environment()
+def child(tree, args, log, *, heartbeat=None, limit=1800, extra=None):
+    env = {**child_environment(), **(extra or {})}
     env["PYTHONPATH"] = str(tree)
     with log.open("ab") as output:
         command = [sys.executable, *args]

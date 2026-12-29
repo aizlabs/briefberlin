@@ -24,6 +24,10 @@ services:
       # 1: the scheduler owns the test bot. It delivers review cards (also in observe mode) and
       # reads their buttons by long polling. The chat agent is then not reachable on Telegram.
       BB_DISCOVERY_CARDS: ${BB_DISCOVERY_CARDS:-1}
+      # 1: a story that observation would publish is generated and committed to a branch in the
+      # container's clone. Nothing is pushed; fetch it with openclaw/deploy/discovery-preview.
+      BB_DISCOVERY_PREVIEW: ${BB_DISCOVERY_PREVIEW:-1}
+      BB_PREVIEW_BRANCH: ${BB_PREVIEW_BRANCH:-discovery-preview}
       # On a source's first successful check, also take reports from this many hours before.
       BB_DISCOVERY_LOOKBACK_HOURS: ${BB_DISCOVERY_LOOKBACK_HOURS:-48}
       # Most reports ever sent to the scoring model in this trial, chosen at random. 0: no cap.

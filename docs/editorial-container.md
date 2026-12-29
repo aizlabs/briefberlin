@@ -39,6 +39,9 @@ the image: `/workspace` and `/opt/briefberlin-socket`.
 | `BB_DISCOVERY_LOOKBACK_HOURS` | `0` (trial compose: `48`) | on a source's first successful check, also take reports from this many hours before; `0` counts only later ones as news |
 | `BB_DISCOVERY_SCORE_LIMIT` | `0` (trial compose: `12`) | most reports ever sent to the scoring model, picked at random from those waiting; `0` is no cap. Raise it to score more |
 | `BB_DISCOVERY_CARDS` | `0` (trial compose: `1`) | the scheduler owns the bot: it delivers review cards, also the ones observation mode only simulates, and reads their buttons by long polling. A bot has one reader, so the chat agent is then off Telegram. A host with a public address uses the webhook ingress instead and can serve both |
+| `BB_DISCOVERY_PREVIEW` | `0` (trial compose: `1`) | in observation mode, a story that would be published is generated and checked as for the live site, then committed to the branch below in the container's own clone. Nothing is pushed. The story leaves the queue with status `previewed`. A failed attempt backs off like a failed live preparation |
+| `BB_PREVIEW_BRANCH` | `discovery-preview` | the local branch previews are committed to; `main` is refused |
+| `BB_PREVIEW_TRANSLATION_MODEL` | `claude-sonnet-5-5` | translation model for previews when no `OPENAI_API_KEY` is set. With an OpenAI key the normal models are used and the illustration is attempted; audio is never made for a preview |
 | `BB_COLLECT_HOST_GAP` | `1.0` | least seconds between two requests to the same site |
 | `BB_FEED_TEASER_BELOW` | `800` | a feed entry with less text than this is a teaser: its own page is read for the full release |
 | `BB_MIN_EVIDENCE_CHARS` | `800` | a report with less text than this is stored but never sent to the scoring model |
@@ -74,6 +77,15 @@ docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery di
 docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl log
 docker compose -f openclaw/deploy/docker-compose.discovery.yml exec discovery discovery-ctl triage-status
 ```
+
+## Reading a preview
+
+    openclaw/deploy/discovery-preview --show
+
+copies the container's preview branch into the local branch of the same name and prints the
+newest articles. `discovery-ctl preview-status` lists what was written or failed, and
+`discovery-ctl preview-retry STORY` lets a failed one run again on the next tick. Moving a
+preview to `main` is a separate, manual step.
 
 ## Not in the container yet
 

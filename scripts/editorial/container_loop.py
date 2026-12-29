@@ -25,7 +25,7 @@ from pathlib import Path
 
 import yaml
 
-from . import discovery_host, dispatch, publication_host, review, review_telegram, triage
+from . import discovery_host, dispatch, preview, publication_host, review, review_telegram, triage
 from .archive import set_setting, setting, sync_archive
 from .db import ROOT, connect
 from .inventory import DEFAULT_REGISTRY
@@ -57,6 +57,8 @@ class Settings:
         # The loop itself talks to the review bot: it polls for button presses and, in
         # observation mode, delivers the cards that mode only simulates.
         self.cards = env.get("BB_DISCOVERY_CARDS", "0").strip() == "1"
+        # Write what observation would publish to a local branch. Nothing is pushed.
+        self.preview = preview.enabled(env)
         self.socket = Path(env.get("BB_DISCOVERY_SOCKET", "/opt/briefberlin-socket/discovery.sock"))
         if not 30 <= self.tick_seconds <= 86400 or not 1 <= self.poll_rounds <= 100:
             raise ValueError("tick must be 30..86400 seconds and poll rounds 1..100")
@@ -185,6 +187,9 @@ def dispatch_once(conn, settings=None):
         # Observation never delivers by itself. Show the editor what a live run would send.
         # A card that is already in the chat is not sent again.
         result["outbox"] = review_telegram.send_pending(conn, observation=card["request_id"])
+    if settings and settings.preview and result.get("state") == "would-publish":
+        result["preview"] = preview.write(conn, publication_host.state_dir(conn), result["story_id"],
+                                          result["evidence_version"])
     return result
 
 

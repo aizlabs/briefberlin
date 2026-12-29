@@ -1,0 +1,32 @@
+#!/bin/bash
+# Bring the trial's preview branch from the container into this checkout. Nothing is pushed.
+#
+#   openclaw/deploy/discovery-preview            fetch the branch and list its articles
+#   openclaw/deploy/discovery-preview --show     also print the newest articles
+#
+# The container writes approved stories to a branch in its own clone (BB_DISCOVERY_PREVIEW=1).
+# This copies those commits into the local branch of the same name.
+set -eu
+BRANCH=${BB_PREVIEW_BRANCH:-discovery-preview}
+CONTAINER=${BB_DISCOVERY_CONTAINER:-briefberlin-discovery-discovery-1}
+REPO=/opt/openclaw/work/briefberlin
+cd "$(git rev-parse --show-toplevel)"
+bundle=$(mktemp -t bb-preview.XXXXXX)
+trap 'rm -f "$bundle"' EXIT
+if ! docker exec -u 1000 "$CONTAINER" git -C "$REPO" rev-parse --verify --quiet "refs/heads/$BRANCH" > /dev/null; then
+  echo "No preview yet: the container has no branch $BRANCH."
+  exit 0
+fi
+docker exec -u 1000 "$CONTAINER" git -C "$REPO" bundle create - "refs/heads/$BRANCH" \
+  "^refs/remotes/origin/main" > "$bundle" 2> /dev/null
+git fetch --quiet "$bundle" "refs/heads/$BRANCH:refs/heads/$BRANCH"
+base=$(git merge-base main "$BRANCH")
+echo "Branch $BRANCH is now in this checkout ($(git rev-list --count "$base..$BRANCH") preview commits)."
+echo
+git log --format='%h %ad %s' --date=format:'%Y-%m-%d %H:%M' --name-only "$base..$BRANCH" -- 'output/_posts'
+if [ "${1:-}" = --show ]; then
+  git diff --name-only --diff-filter=A "$BRANCH~1" "$BRANCH" -- 'output/_posts' | while read -r path; do
+    printf '\n===== %s =====\n' "$path"
+    git show "$BRANCH:$path"
+  done
+fi

@@ -298,6 +298,15 @@ MIGRATIONS = [
     (
         "ALTER TABLE telegram_cards ADD COLUMN retry_at INTEGER",
     ),
+    (
+        # Stories that observation would have published, written to a local branch instead.
+        """CREATE TABLE preview_editions (
+            story_id TEXT NOT NULL REFERENCES stories(id), version INTEGER NOT NULL,
+            state TEXT NOT NULL CHECK(state IN ('written','failed')), branch TEXT NOT NULL,
+            commit_sha TEXT, manifest TEXT, reason TEXT, recorded_at INTEGER NOT NULL,
+            PRIMARY KEY(story_id,version)
+        )""",
+    ),
 ]
 
 

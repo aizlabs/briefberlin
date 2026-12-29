@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from . import dispatch_cli, triage_cli
+from . import dispatch_cli, preview, triage_cli
 from .collection import collect, paused, set_paused
 from .db import connect
 from .inventory import DEFAULT_REGISTRY
@@ -58,6 +58,9 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--children", type=int, default=4)
     commands.add_parser("collection-pause", help="pause collection and discard in-flight batches")
     commands.add_parser("collection-resume", help="resume collection on the regular due schedule")
+    commands.add_parser("preview-status", help="stories written to the local preview branch")
+    again = commands.add_parser("preview-retry", help="let a failed preview run again on the next tick")
+    again.add_argument("story")
     args = parser.parse_args(argv)
     try:
         with closing(connect(args.db, recovery=args.command in {
@@ -71,6 +74,10 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command in {"collection-pause", "collection-resume"}:
                 set_paused(conn, args.command == "collection-pause")
                 print(json.dumps({"collection_paused": paused(conn)}))
+            elif args.command == "preview-status":
+                print(json.dumps(preview.status(conn), ensure_ascii=False, indent=1))
+            elif args.command == "preview-retry":
+                print(json.dumps(preview.retry(conn, args.story)))
             elif args.command == "coverage":
                 print(json.dumps(coverage(conn), ensure_ascii=False))
             elif args.command.startswith(("dispatch-", "publish-", "review-")):
