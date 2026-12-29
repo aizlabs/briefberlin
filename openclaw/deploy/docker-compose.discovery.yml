@@ -4,8 +4,9 @@
 #   BB_HOST_GIT_DIR=/path/to/briefberlin/.git \
 #     docker compose -f openclaw/deploy/docker-compose.discovery.yml up -d --build
 #
-# Keys come from discovery.env beside this file (ignored by git): use a separate test
-# Telegram bot, and no BB_GIT_SSH_KEY_B64, so nothing here can reach the live site.
+# Keys come from ~/.config/briefberlin/discovery.env, outside the checkout (fill it with
+# openclaw/deploy/discovery-keys): use a separate test Telegram bot, and no
+# BB_GIT_SSH_KEY_B64, so nothing here can reach the live site.
 # See docs/editorial-container.md.
 name: briefberlin-discovery
 services:
@@ -14,7 +15,7 @@ services:
     image: briefberlin-discovery
     restart: unless-stopped
     env_file:
-      - path: discovery.env
+      - path: ${BB_DISCOVERY_ENV:-${HOME}/.config/briefberlin/discovery.env}
         required: false
     environment:
       BB_DISCOVERY: "1"

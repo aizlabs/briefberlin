@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Collect the keys of the discovery trial from the clipboard and keep them outside the checkout.
+#
+#   openclaw/deploy/discovery-keys           watch the clipboard until all three are captured
+#   openclaw/deploy/discovery-keys --status  say which keys are stored (never prints values)
+#
+# Copy, one after another and in any order: the Anthropic API key, the token of the TEST
+# Telegram bot, and the Telegram chat ID. Each is recognized by its shape and written to
+# ~/.config/briefberlin/discovery.env (mode 600), which docker-compose.discovery.yml reads.
+# The file lives in the home directory, so deleting a worktree or branch does not lose it.
+# Values are never printed.
+set -euo pipefail
+
+FILE=${BB_DISCOVERY_ENV:-$HOME/.config/briefberlin/discovery.env}
+TIMEOUT=${BB_KEYS_TIMEOUT:-600}
+NAMES="ANTHROPIC_API_KEY TELEGRAM_BOT_TOKEN BB_TELEGRAM_CHAT_ID"
+
+paste_clipboard() {
+  if command -v pbpaste >/dev/null 2>&1; then pbpaste
+  elif command -v wl-paste >/dev/null 2>&1; then wl-paste --no-newline
+  elif command -v xclip >/dev/null 2>&1; then xclip -selection clipboard -o
+  else echo "no clipboard tool found (pbpaste, wl-paste or xclip)" >&2; exit 2
+  fi
+}
+
+stored() { [ -f "$FILE" ] && grep -q "^$1=." "$FILE"; }
+
+missing() {
+  local out="" name
+  for name in $NAMES; do stored "$name" || out="$out $name"; done
+  printf '%s' "${out# }"
+}
+
+store() {  # name value: replace the line, keep the others
+  local tmp
+  mkdir -p "$(dirname "$FILE")"
+  tmp=$(mktemp "$(dirname "$FILE")/.discovery.env.XXXXXX")
+  chmod 600 "$tmp"
+  [ -f "$FILE" ] && grep -v "^$1=" "$FILE" > "$tmp" || true
+  printf '%s=%s\n' "$1" "$2" >> "$tmp"
+  mv "$tmp" "$FILE"
+}
+
+classify() {  # prints the variable name a clipboard value belongs to, or nothing
+  if [[ $1 =~ ^sk-ant-[A-Za-z0-9_-]{20,}$ ]]; then echo ANTHROPIC_API_KEY
+  elif [[ $1 =~ ^[0-9]{6,}:[A-Za-z0-9_-]{30,}$ ]]; then echo TELEGRAM_BOT_TOKEN
+  elif [[ $1 =~ ^-?[0-9]{5,}$ ]]; then echo BB_TELEGRAM_CHAT_ID
+  fi
+}
+
+if [ "${1:-}" = "--status" ]; then
+  for name in $NAMES; do
+    if stored "$name"; then echo "$name: stored"; else echo "$name: missing"; fi
+  done
+  echo "file: $FILE"
+  exit 0
+fi
+
+echo "Watching the clipboard for: $(missing)"
+echo "Copy each value; it is saved to $FILE as soon as it is recognized."
+deadline=$(( $(date +%s) + TIMEOUT ))
+last=""
+while [ -n "$(missing)" ]; do
+  if [ "$(date +%s)" -ge "$deadline" ]; then
+    echo "Timed out; still missing: $(missing)"
+    exit 1
+  fi
+  value=$(paste_clipboard 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$value" ] && [ "$value" != "$last" ]; then
+    last=$value
+    name=$(classify "$value")
+    if [ -n "$name" ]; then
+      store "$name" "$value"
+      echo "saved $name"
+    fi
+  fi
+  sleep 1
+done
+echo "All three keys are stored in $FILE"

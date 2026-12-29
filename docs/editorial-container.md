@@ -48,9 +48,12 @@ BB_HOST_GIT_DIR=/path/to/briefberlin/.git \
   docker compose -f openclaw/deploy/docker-compose.discovery.yml up -d --build
 ```
 
-- Put keys in `openclaw/deploy/discovery.env` (ignored by git): `ANTHROPIC_API_KEY`,
-  optionally `OPENAI_API_KEY`, and `TELEGRAM_BOT_TOKEN` plus `BB_TELEGRAM_CHAT_ID` of a
-  **separate test bot**. One token cannot serve two running bots.
+- Keys live in `~/.config/briefberlin/discovery.env`, outside the checkout, so they survive
+  deleting a worktree or branch. Run `openclaw/deploy/discovery-keys` and copy the values one
+  after another: it recognizes `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN` and
+  `BB_TELEGRAM_CHAT_ID` on the clipboard and stores them without printing them. Use a
+  **separate test bot**: one token cannot serve two running bots. `BB_DISCOVERY_ENV` names
+  another file.
 - Give it no `BB_GIT_SSH_KEY_B64`. The clone is then read-only and nothing can reach the
   live site.
 - The compose file mounts the host checkout's `.git` read-only and runs the branch named by
