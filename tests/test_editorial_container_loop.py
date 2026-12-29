@@ -35,8 +35,10 @@ def settings(**env):
 def test_settings_reject_unbounded_values():
     assert settings().tick_seconds == 300 and settings().dispatch and settings().scoring
     assert not settings(BB_DISCOVERY_DISPATCH="0").dispatch
+    assert settings().lookback_hours == 0 and settings(BB_DISCOVERY_LOOKBACK_HOURS="48").lookback_hours == 48
     for bad in ({"BB_DISCOVERY_TICK_SECONDS": "5"}, {"BB_DISCOVERY_AGENT_RUNS": "99"},
-                {"BB_DISCOVERY_POLL_ROUNDS": "0"}, {"BB_DISCOVERY_AGENT_TIMEOUT": "1"}):
+                {"BB_DISCOVERY_POLL_ROUNDS": "0"}, {"BB_DISCOVERY_AGENT_TIMEOUT": "1"},
+                {"BB_DISCOVERY_LOOKBACK_HOURS": "72"}):
         with pytest.raises(ValueError):
             settings(**bad)
 

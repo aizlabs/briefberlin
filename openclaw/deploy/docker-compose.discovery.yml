@@ -21,6 +21,8 @@ services:
       BB_DISCOVERY: "1"
       # 0: collect and score only. 1: also dispatch (review cards; observe mode by default).
       BB_DISCOVERY_DISPATCH: ${BB_DISCOVERY_DISPATCH:-0}
+      # On a source's first successful check, also take reports from this many hours before.
+      BB_DISCOVERY_LOOKBACK_HOURS: ${BB_DISCOVERY_LOOKBACK_HOURS:-48}
       # The discovery code is not on main yet: run it from this checkout's branch.
       BB_CODE_REMOTE: /upstream
       BB_CODE_REF: ${BB_CODE_REF:-editorial-discovery-rebase}

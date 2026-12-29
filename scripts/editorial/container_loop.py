@@ -46,6 +46,9 @@ class Settings:
         self.tick_seconds = int(env.get("BB_DISCOVERY_TICK_SECONDS", "300"))
         self.poll_rounds = int(env.get("BB_DISCOVERY_POLL_ROUNDS", "20"))
         self.agent_runs = int(env.get("BB_DISCOVERY_AGENT_RUNS", "4"))
+        # How far back a source's first successful check reaches. 0: only reports published
+        # after that check count as news.
+        self.lookback_hours = int(env.get("BB_DISCOVERY_LOOKBACK_HOURS", "0"))
         self.agent_timeout = int(env.get("BB_DISCOVERY_AGENT_TIMEOUT", "1200"))
         self.agent = env.get("BB_DISCOVERY_AGENT", "briefberlin-discovery")
         self.cli = shlex.split(env.get("BB_OPENCLAW_CLI", "node /app/openclaw.mjs"))
@@ -56,6 +59,8 @@ class Settings:
             raise ValueError("tick must be 30..86400 seconds and poll rounds 1..100")
         if not 0 <= self.agent_runs <= 20 or not 60 <= self.agent_timeout <= 7200:
             raise ValueError("agent runs must be 0..20 and its timeout 60..7200 seconds")
+        if not 0 <= self.lookback_hours <= 48:
+            raise ValueError("lookback must be 0..48 hours")
 
 
 # --- one-time and per-boot preparation -------------------------------------------------
@@ -169,9 +174,12 @@ def dispatch_once(conn):
     return discovery_host.dispatch_cycle(conn)
 
 
-def tick(conn, settings, *, agent=run_agent, poll=discovery_host.poll):
+def tick(conn, settings, *, agent=run_agent, poll=None):
     """Collect, score, dispatch. A failed step is reported and does not stop the later ones."""
     report = {}
+    if poll is None:
+        def poll(c):
+            return discovery_host.poll(c, settings.lookback_hours)
     steps = [("poll", lambda: poll_until_caught_up(conn, settings.poll_rounds, poll))]
     if not settings.dispatch:
         # The dispatch cycle refreshes the archive itself. Without it, scoring still needs

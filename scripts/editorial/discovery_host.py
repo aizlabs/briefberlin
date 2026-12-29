@@ -31,10 +31,10 @@ def wake(conn):
     (publication_host.state_dir(conn) / "dispatch.wake").touch(mode=0o600)
 
 
-def poll(conn):
+def poll(conn, lookback_hours=0):
     path = Path(os.environ.get("BB_SOURCE_REGISTRY", DEFAULT_REGISTRY))
     sync_registry(conn, path)
-    return collection.collect(conn, limit=10, children=3)
+    return collection.collect(conn, limit=10, children=3, lookback_hours=lookback_hours)
 
 
 def dispatch_cycle(conn):
