@@ -1,5 +1,7 @@
 """Bounded, sequential HTTP reads. Each collection tick shares one host budget."""
 
+import os
+import threading
 import time
 from collections import Counter
 from collections.abc import Callable
@@ -45,6 +47,24 @@ def host(url: str) -> str:
     return (urlsplit(url).hostname or "").removeprefix("www.")
 
 
+# One site is asked at most once per this many seconds, across every client in the process.
+# A burst is what makes a site answer 429 and close itself to us for minutes.
+HOST_GAP = float(os.environ.get("BB_COLLECT_HOST_GAP", "1.0"))
+_last_request: dict[str, float] = {}
+_pace_lock = threading.Lock()
+
+
+def pace(name: str, gap: float | None = None, *, clock=time.monotonic, sleep=time.sleep) -> None:
+    """Wait until this site may be asked again, and book the slot."""
+    gap = HOST_GAP if gap is None else gap
+    with _pace_lock:
+        start = max(clock(), _last_request.get(name, 0.0) + gap)
+        _last_request[name] = start
+    delay = start - clock()
+    if delay > 0:
+        sleep(delay)
+
+
 class Client:
     def __init__(self, *, per_host: int = 16, max_bytes: int = 4 * 1024 * 1024,
                  before_request: Callable[[str], None] | None = None):
@@ -71,6 +91,7 @@ class Client:
                 if self.counts[original_host] >= self.per_host:
                     raise CollectionGapError("tick host request limit")
                 self.counts[original_host] += 1
+                pace(original_host)
                 if time.monotonic() >= deadline:
                     raise CollectionGapError("request deadline")
                 try:

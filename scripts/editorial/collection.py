@@ -3,6 +3,7 @@
 import hashlib
 import sqlite3
 import time
+from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import asdict, dataclass, field
 
@@ -14,6 +15,9 @@ from .registry import Endpoint, StaleEndpointError, due_endpoints, update_poll_s
 
 Fetcher = Callable[[str, dict[str, str]], Response]
 DAY = 86400
+# One batch takes at most this many endpoints of one site (each may open a few pages), and
+# looks this many times further down the due list to fill the batch with other sites.
+HOST_SHARE, HOST_SPREAD = 3, 8
 
 
 def paused(conn: sqlite3.Connection) -> bool:
@@ -235,11 +239,21 @@ def collect(conn: sqlite3.Connection, *, now: int | None = None, limit: int = 20
             raise
 
     rows = []
-    for ep in due_endpoints(conn, now=tick_now, limit=500 if selected is not None else limit):
+    taken: Counter[str] = Counter()
+    for ep in due_endpoints(conn, now=tick_now, limit=500 if selected is not None else limit * HOST_SPREAD):
         if paused(conn) or len(rows) >= limit:
             break
         if selected is not None and ep.endpoint_id not in selected:
             continue
+        if selected is None:
+            site = host(ep.url)
+            # A site that asked us to wait, or already has its share of this batch, keeps its
+            # endpoints due: they are neither asked nor counted as failed, and other sites go on.
+            cooling = conn.execute("SELECT 1 FROM host_cooldowns WHERE host=? AND until_epoch>?",
+                                   (site, int(time.time()) if now is None else now)).fetchone()
+            if cooling or taken[site] >= HOST_SHARE:
+                continue
+            taken[site] += 1
         try:
             rows.append(poll(conn, ep, guarded_fetch, tick_now, lookback_hours, children))
         except StaleEndpointError:

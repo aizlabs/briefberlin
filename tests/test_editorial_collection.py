@@ -276,3 +276,41 @@ def test_smoke_requires_existing_identity_hash_and_another_sighting():
     result = compare_passes(original, {(1, 1, "hash"): 2, (1, 2, "edit"): 1, (2, 3, "new"): 1})
     assert result == {"repeated_revisions": 1, "new_reports": 1,
                       "new_revisions_on_existing_reports": 1, "all_original_revisions_retained": True}
+
+
+def test_one_site_takes_a_share_of_a_batch_and_a_cooling_site_none(conn, tmp_path):
+    names = [f"s{n}" for n in range(6)]
+    sync_registry(conn, registry(tmp_path / "r", *((n, "feed", f"/{n}.xml", n) for n in names)))
+    asked = []
+
+    def fetch(url, headers):
+        asked.append(url)
+        return response(url, rss(guid=url, url=url + "/story"))
+
+    first = collect(conn, now=NOW, fetch=fetch)["endpoints"]
+    # All six endpoints share one site: a batch takes its share and leaves the rest due, unfailed.
+    assert [row["endpoint"] for row in first] == names[:3]
+    assert conn.execute("SELECT count(*) FROM poll_state WHERE failures>0").fetchone()[0] == 0
+    assert [row["endpoint"] for row in collect(conn, now=NOW, fetch=fetch)["endpoints"]] == names[3:]
+    assert collect(conn, now=NOW, fetch=fetch)["endpoints"] == []
+
+    conn.execute("INSERT INTO host_cooldowns VALUES('example.org',?)", (NOW + 900,))
+    asked.clear()
+    assert collect(conn, now=NOW + 120, fetch=fetch)["endpoints"] == [] and not asked
+    assert conn.execute("SELECT count(*) FROM poll_state WHERE failures>0").fetchone()[0] == 0
+    assert len(collect(conn, now=NOW + 901, fetch=fetch)["endpoints"]) == 3
+
+
+def test_requests_to_one_site_are_spaced_and_other_sites_are_not_held_up():
+    from scripts.editorial import http
+    clock, slept = [100.0], []
+
+    def sleep(seconds):
+        slept.append(round(seconds, 3))
+        clock[0] += seconds
+
+    http._last_request.clear()
+    for name in ("a.example", "a.example", "b.example", "a.example"):
+        http.pace(name, 2.0, clock=lambda: clock[0], sleep=sleep)
+    assert slept == [2.0, 2.0]
+    http._last_request.clear()
