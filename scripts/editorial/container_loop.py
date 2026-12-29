@@ -180,8 +180,10 @@ def score(conn, settings, agent=run_agent):
 def dispatch_once(conn, settings=None):
     result = discovery_host.dispatch_cycle(conn)
     card = result.get("card") or {}
-    if settings and settings.cards and result.get("state") == "review" and card.get("mode") == "observe":
+    waiting = result.get("state") in {"review", "awaiting-editor"}
+    if settings and settings.cards and waiting and card.get("mode") == "observe":
         # Observation never delivers by itself. Show the editor what a live run would send.
+        # A card that is already in the chat is not sent again.
         result["outbox"] = review_telegram.send_pending(conn, observation=card["request_id"])
     return result
 

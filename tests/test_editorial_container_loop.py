@@ -233,6 +233,9 @@ def test_observation_cards_are_delivered_only_when_the_loop_owns_the_bot(db, mon
                         lambda conn, observation=None: sent.append(observation) or {"state": "sent"})
     assert "outbox" not in container_loop.dispatch_once(db, settings())
     assert container_loop.dispatch_once(db, settings(BB_DISCOVERY_CARDS="1"))["outbox"] == {"state": "sent"}
+    cycle["state"] = "awaiting-editor"  # a card created earlier and still unanswered
+    assert "outbox" in container_loop.dispatch_once(db, settings(BB_DISCOVERY_CARDS="1"))
+    sent.pop()
     cycle["card"]["mode"] = "live"  # a live card is delivered by the dispatch cycle itself
     assert "outbox" not in container_loop.dispatch_once(db, settings(BB_DISCOVERY_CARDS="1"))
     assert sent == ["r1"]
