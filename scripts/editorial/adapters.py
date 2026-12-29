@@ -11,6 +11,7 @@ from zoneinfo import ZoneInfo
 import feedparser
 from bs4 import BeautifulSoup, NavigableString, Tag
 
+from . import dates
 from .http import CollectionGapError, Response, host
 from .inventory import check_url, request_url
 from .registry import Endpoint
@@ -192,7 +193,8 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
         evidence = clean(result.stdout.decode("utf8", "replace"))
         if len(evidence) < 30:
             raise CollectionGapError("PDF lacks extractable evidence")
-        return Item(response.url, link.title, evidence, guid=link.guid, alias=link.url)
+        found, _ = dates.document_date(evidence, link.title, response.url)
+        return Item(response.url, link.title, evidence, dates.iso(found), guid=link.guid, alias=link.url)
 
     doc = soup(response)
     notice = endpoint.adapter == "notice"
@@ -209,6 +211,10 @@ def extract(endpoint: Endpoint, response: Response, link: Link | None = None) ->
         date = label[1] if label else ""
     if not date and link and endpoint.adapter == "feed":
         date = link.date  # published in the feed entry, not the index row.
+    if not date and not notice:
+        # The explicit sources above found nothing: ask the wider chain, on the untouched page.
+        found, _, raw = dates.page_date(response.body, response.url, link.title if link else "")
+        date = raw if epoch(raw) is not None else dates.iso(found)
     canonical = doc.select_one('link[rel~="canonical"][href]')
     resolved = public_url(response.url, str(canonical["href"])) if canonical else ""
     url = response.url if not resolved or host(resolved) != host(response.url) else resolved

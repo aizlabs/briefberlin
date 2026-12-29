@@ -218,6 +218,10 @@ def test_child_can_finish_while_index_is_unusable(conn, tmp_path, parent_outcome
 @pytest.mark.parametrize(("label", "expected_date"), [
     ("", None),
     ("<p>Pressemitteilung vom 14.11.2017</p>", adapters.epoch("14.11.2017")),
+    ('<script type="application/ld+json">{"@graph": [{"@type": "WebSite"}, {"@type": "NewsArticle",'
+     ' "datePublished": "2017-11-14T08:49:03+00:00", "dateModified": "2023-11-14T08:00:00+00:00"}]}</script>',
+     adapters.epoch("2017-11-14T08:49:03+00:00")),
+    ('<script type="application/ld+json">not json</script>', None),
 ])
 def test_listing_and_event_times_cannot_refresh_undated_or_old_material(conn, tmp_path, label, expected_date):
     sync_registry(conn, registry(tmp_path / "r", ("a", "listing", "/news", "a")))
