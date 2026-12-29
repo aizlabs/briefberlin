@@ -39,6 +39,9 @@ the image: `/workspace` and `/opt/briefberlin-socket`.
 | `BB_DISCOVERY_LOOKBACK_HOURS` | `0` (trial compose: `48`) | on a source's first successful check, also take reports from this many hours before; `0` counts only later ones as news |
 | `BB_DISCOVERY_SCORE_LIMIT` | `0` (trial compose: `12`) | most reports ever sent to the scoring model, picked at random from those waiting; `0` is no cap. Raise it to score more |
 | `BB_DISCOVERY_CARDS` | `0` (trial compose: `1`) | the scheduler owns the bot: it delivers review cards, also the ones observation mode only simulates, and reads their buttons by long polling. A bot has one reader, so the chat agent is then off Telegram. A host with a public address uses the webhook ingress instead and can serve both |
+| `BB_COLLECT_HOST_GAP` | `1.0` | least seconds between two requests to the same site |
+| `BB_FEED_TEASER_BELOW` | `800` | a feed entry with less text than this is a teaser: its own page is read for the full release |
+| `BB_MIN_EVIDENCE_CHARS` | `800` | a report with less text than this is stored but never sent to the scoring model |
 | `BB_CODE_REMOTE`, `BB_CODE_REF` | unset | run code from another git remote and ref (trials) |
 
 Dispatch starts in observe mode (`dispatch-mode`), which decides and sends review cards

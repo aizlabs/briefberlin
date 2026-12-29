@@ -1,5 +1,6 @@
 """Read public feeds and identify narrowly scoped publication links and evidence."""
 
+import os
 import re
 import subprocess
 from dataclasses import dataclass
@@ -26,6 +27,8 @@ NAVIGATION = re.compile(r"/(?:kontakt|contact|impressum|datenschutz|privacy|news
                         r"abonnement|subscribe|sitemap)(?:[./-]|$)", re.I)
 TRACKING = {"fbclid", "gclid"}
 MAX_LINKS = 250
+# A feed entry with less text than this is a teaser: its own page is read instead.
+FEED_TEASER_BELOW = int(os.environ.get("BB_FEED_TEASER_BELOW", "800"))
 
 
 @dataclass(frozen=True)
@@ -112,10 +115,12 @@ def feed(response: Response) -> tuple[list[Item], list[Link], set[str]]:
         guid = entry.get("id", "")
         raw = next((c.value for c in entry.get("content", []) if c.get("value")), "")
         evidence = strip_markup(raw or entry.get("summary", ""))
-        if len(evidence) >= 30 and evidence != title:
-            items.append(Item(url, title, evidence, date, guid))
-        elif host(url) == host(response.url):
+        usable = len(evidence) >= 30 and evidence != title
+        if host(url) == host(response.url) and (not usable or len(evidence) < FEED_TEASER_BELOW):
+            # Most feeds carry a teaser of a few lines. The linked page has the release itself.
             links.append(Link(url, title, date, guid))
+        elif usable:
+            items.append(Item(url, title, evidence, date, guid))
         else:
             gaps.add(f"feed item {ordinal}: off-host item lacks evidence")
     return items, links, gaps

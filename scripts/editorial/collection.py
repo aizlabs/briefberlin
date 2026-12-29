@@ -1,6 +1,7 @@
 """Collect due public material and atomically acknowledge each endpoint snapshot."""
 
 import hashlib
+import os
 import sqlite3
 import time
 from collections import Counter
@@ -18,6 +19,9 @@ DAY = 86400
 # One batch takes at most this many endpoints of one site (each may open a few pages), and
 # looks this many times further down the due list to fill the batch with other sites.
 HOST_SHARE, HOST_SPREAD = 3, 8
+# A report with less text than this (a teaser, a stub, a page whose content was not found) is
+# stored but never sent to the scoring model.
+MIN_EVIDENCE = int(os.environ.get("BB_MIN_EVIDENCE_CHARS", "800"))
 
 
 def paused(conn: sqlite3.Connection) -> bool:
@@ -141,7 +145,8 @@ def save_item(conn: sqlite3.Connection, ep: Endpoint, item: Item, sources: list,
     content_hash = hashlib.sha256(content.encode()).hexdigest()
     date = adapters.epoch(item.date)
     ceiling = now if after_baseline else baseline_at
-    eligible = bool(date is not None and max(now - 2 * DAY, floor) <= date <= ceiling)
+    eligible = bool(date is not None and max(now - 2 * DAY, floor) <= date <= ceiling
+                    and len(item.evidence) >= MIN_EVIDENCE)
     changed_notice = ep.adapter == "notice" and after_baseline and bool(conn.execute("""
         SELECT 1 FROM report_revisions v JOIN source_sightings s ON s.revision_id=v.id
         WHERE v.report_id=? AND v.content_hash<>? AND s.endpoint_id=? AND s.generation=?

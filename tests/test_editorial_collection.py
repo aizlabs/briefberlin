@@ -314,3 +314,43 @@ def test_requests_to_one_site_are_spaced_and_other_sites_are_not_held_up():
         http.pace(name, 2.0, clock=lambda: clock[0], sleep=sleep)
     assert slept == [2.0, 2.0]
     http._last_request.clear()
+
+
+def test_feed_teaser_is_replaced_by_the_release_itself(conn, tmp_path, monkeypatch):
+    monkeypatch.setattr(adapters, "FEED_TEASER_BELOW", 800)
+    sync_registry(conn, registry(tmp_path / "r", ("a", "feed", "/a.xml", "a")))
+    release = "The Senate decided on new rules for housing support. " * 30
+
+    def fetch(url, headers):
+        if url.endswith(".xml"):
+            return response(url, rss(text="A teaser of two lines.", url=STORY))
+        return response(url, f"<article><h1>Council</h1><p>{release}</p></article>")
+
+    row, = collect(conn, now=NOW, lookback_hours=48, fetch=fetch)["endpoints"]
+    assert row["new_revisions"] == 1
+    evidence, published = conn.execute("SELECT evidence,published_at FROM editorial_inputs").fetchone()
+    # The full text comes from the page; the date still comes from the feed entry.
+    assert len(evidence) > 1000 and published == adapters.epoch("Tue, 14 Nov 2023 21:59:00 GMT")
+
+
+def test_feed_entry_with_full_text_and_off_site_teaser_are_kept_as_they_are(monkeypatch):
+    monkeypatch.setattr(adapters, "FEED_TEASER_BELOW", 800)
+    full = "Long text of the release. " * 40
+    items, links, _ = adapters.feed(response(ORIGIN + "/a.xml", rss(text=full)))
+    assert len(items) == 1 and not links
+    items, links, _ = adapters.feed(response(ORIGIN + "/a.xml", rss(text="A teaser of two lines from another site.", url="https://other.example/x")))
+    assert len(items) == 1 and not links
+
+
+def test_thin_report_is_stored_but_never_offered_for_scoring(conn, tmp_path, monkeypatch):
+    from scripts.editorial import collection
+    monkeypatch.setattr(collection, "MIN_EVIDENCE", 800)
+    sync_registry(conn, registry(tmp_path / "r", ("a", "feed", "/a.xml", "a"), ("b", "feed", "/b.xml", "b")))
+
+    def fetch(url, headers):
+        text = "A stub." * 5 if "/a.xml" in url else "A full release with decisions. " * 40
+        return response(url, rss(text=text, guid=url, url=url + "/story"))
+
+    collect(conn, now=NOW, lookback_hours=48, fetch=fetch)
+    assert sorted(tuple(r) for r in conn.execute("SELECT length(evidence)>800,eligible FROM editorial_inputs")) == [
+        (0, 0), (1, 1)]

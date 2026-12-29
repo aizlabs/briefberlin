@@ -419,3 +419,12 @@ def create_mock_llm_response(response_dict):
 def json_response_helper():
     """Helper fixture for creating JSON responses"""
     return create_mock_llm_response
+
+
+@pytest.fixture(autouse=True)
+def short_editorial_fixtures(monkeypatch):
+    """Editorial tests use one-line reports. The substance thresholds get their own tests."""
+    from scripts.editorial import adapters, collection
+
+    monkeypatch.setattr(adapters, "FEED_TEASER_BELOW", 0)
+    monkeypatch.setattr(collection, "MIN_EVIDENCE", 0)
